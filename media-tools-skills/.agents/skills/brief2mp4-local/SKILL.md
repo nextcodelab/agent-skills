@@ -66,6 +66,16 @@ A blank spec to copy is in `templates/SPEC.md`.
 
 If the brief names a kind of video (explainer, maths, tutorial intro, skit, Short or Reel, data story, launch, logo sting, lyric video) or is vague about structure, read `references/formats.md` first and use its beat sheet, route and checks for that format. Vertical videos have safe zones; that file lists them.
 
+### Character styling for animation and event videos
+
+For Robel's animation and event videos, use these preferences when designing characters or styling staged scenes.
+
+- Leave earrings off women, girls, men, and boys.
+- Dress women and girls in modest, occasion-appropriate clothing, such as a dress with a conservative neckline and hemline.
+- Give men and boys neat, short head hair and occasion-appropriate collared clothing, such as a polo or button-down shirt. Beards are fine.
+
+Include these choices in the visual brief and in any character-generation prompts. Check the finished video for consistency across shots.
+
 ## 2. Pick the tool
 
 | The brief asks for | Use | Reference |
