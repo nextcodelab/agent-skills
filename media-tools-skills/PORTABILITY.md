@@ -27,3 +27,5 @@ On macOS, Linux, or Windows ARM, carry over the skills, scripts, assets and proj
 No vendor API keys or hosted rendering services are needed. Keep media local and pass an output path when rendering on a different PC.
 
 The `brief2mp4-local` skill and its 2.1 MB of templates, scripts, and art-form recipes travel under `.agents/skills/`. It reuses the bundled FFmpeg, ffprobe, HyperFrames, Node, and Python through `tools/brief2mp4-local/brief2mp4.ps1`. Shared GSAP and Three.js files live under `tools/brief2mp4-local/vendor-cache/` and are copied into a render project only when needed for an offline, self-contained project. Check `vendor-cache/NOTICE.md` for their separate license terms. Blender, Git Bash, optional 3D CAD/physics packages, and image-to-3D models are not bundled. HyperFrames still needs its bundled headless browser, which has crashed on this PC before.
+
+Optional portable 2D animation apps can be provisioned with `tools/animation-2d/install-portable.ps1`. Copy its runtime folder for offline moves or rerun the installer on a connected PC. The runtime is excluded from Git.

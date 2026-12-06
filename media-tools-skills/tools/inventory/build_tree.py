@@ -4,9 +4,10 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 DEST = ROOT / "FILE_TREE.md"
+LOCAL_ANIMATION_RUNTIME = ROOT / "tools" / "animation-2d" / "runtime"
 
 def render(directory: Path, prefix: str = "") -> list[str]:
-    entries = [p for p in sorted(directory.iterdir(), key=lambda p: (p.is_file(), p.name.casefold())) if p != DEST and p.name != "__pycache__"]
+    entries = [p for p in sorted(directory.iterdir(), key=lambda p: (p.is_file(), p.name.casefold())) if p not in (DEST, LOCAL_ANIMATION_RUNTIME) and p.name != "__pycache__"]
     rows: list[str] = []
     for i, path in enumerate(entries):
         last = i == len(entries) - 1

@@ -4,6 +4,8 @@ This workspace bundles agent-run local media tools for Windows x64. Copy `tools/
 
 ## Packages
 
+- [`animation-2d/`](animation-2d/README.md) — install portable Blender, Krita, and Rhubarb.
+
 - `ffmpeg/` — portable FFmpeg and ffprobe for extraction, filters, encoding, and inspection.
 - `agent-edit/` — portable launchers for editorial scene analysis, structured timeline edits, export checks, and podcast hook/thumbnail rendering.
 - `mediainfo/` — portable MediaInfo CLI for video, audio and subtitle metadata.

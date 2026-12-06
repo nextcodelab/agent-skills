@@ -9,6 +9,8 @@ Keep production local. Agents make editorial decisions and operate scripts/deskt
 
 ## Route by task
 
+- For rigged illustrations, lip sync, and 2.5D story scenes, use `animation-2d-local`.
+
 - For song lyrics and sing-along videos, use `lyrics-video-local` for editable timing, reusable styles, and local MP4 export.
 
 - For object popups and explanatory cutaways tied to speech, use `mention-overlays-local`.

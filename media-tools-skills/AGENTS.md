@@ -9,6 +9,7 @@ Agents author edit plans and reusable code, then run local tools. Never send foo
 Use the discoverable skills directly under `.agents/skills/`:
 
 - Reels/Shorts editing: `shorts-production-local`, `opusclip-local`.
+- 2D character animation, lip sync, 2.5D scenes, and local soundtrack: `animation-2d-local`.
 - Designed video and overlays: `hyperframes-local`, `hyperframes-overlays-local`.
 - Podcast clips: `podcast-hooks-local` covers first-frame titles, spoken captions, and thumbnails.
 - Editorial decisions: `editing-videos`. Advanced operations and validation: `ffmpeg-skill` and `video-editing-skill` via the Windows wrappers in `tools/agent-edit/`.
@@ -17,6 +18,7 @@ Do not nest skills under category folders; Codex discovers each skill as a direc
 
 ## Workspace map
 
+- `tools/animation-2d/` — portable Blender, Krita and Rhubarb setup. See its README for local audio and mouth cues.
 - `tools/ffmpeg/` — portable FFmpeg and ffprobe.
 - `tools/captioning/` — local Whisper executable and English plus multilingual models.
 - `tools/lyrics-video/` — offline lyric timing and videoke rendering. If singing is buried in the mix, try `tools/vocal-separation/` for a CPU vocal and accompaniment split before retrying Whisper.

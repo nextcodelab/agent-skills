@@ -1,37 +1,38 @@
-# Agent skill index
+# Media skills for Codex
 
-Skills stay directly under `.agents/skills/` for Codex discovery. Organize by skill name and this index rather than nesting them.
+Open the media-tools-skills folder as the project. Active skills live one folder
+deep under .agents/skills so Codex can discover each SKILL.md. Use the index
+below to find a workflow by task.
 
-## Reels and Shorts
+## Animation and motion graphics
 
-- `shorts-production-local`: batches of captioned vertical Shorts using local tools.
-- `opusclip-local`: agent-driven local clipping, captions, reframing, and export. Uses our local scripts; not the OpusClip service.
+- [animation-2d-local](animation-2d-local/SKILL.md) — animated characters, lip sync, layered backgrounds, local soundtrack and final exports.
+- [brief2mp4-local](brief2mp4-local/SKILL.md) — turn a written brief into a motion graphics, explainer or lyrics video project.
+- [hyperframes-local](hyperframes-local/SKILL.md) — author and render motion graphics with the bundled CLI.
+- [hyperframes-overlays-local](hyperframes-overlays-local/SKILL.md) — design and render graphics over existing footage.
+- [horizontal-blur-reveal-local](horizontal-blur-reveal-local/SKILL.md) — apply the horizontal blur reveal.
+- [contextual-visual-design-local](contextual-visual-design-local/SKILL.md) — create illustrations and explanatory cutaways from dialogue.
 
-## Motion graphics and overlays
+## Clips and social video
 
-- `hyperframes-local`: full designed motion graphics through local HyperFrames CLI.
-- `hyperframes-overlays-local`: contextual overlay workflow; reuse SVG/PNG assets and FFmpeg for simple cards before authoring new HyperFrames scenes.
-- `horizontal-blur-reveal-local`: apply the short sideways blur or the blur with a quick zoom settle.
+- [shorts-production-local](shorts-production-local/SKILL.md) — batch captioned vertical Shorts.
+- [opusclip-local](opusclip-local/SKILL.md) — select highlights, cut, caption and reframe locally.
+- [local-reel-production-system](local-reel-production-system/SKILL.md) — use reference reels to plan and finish an edit.
+- [podcast-hooks-local](podcast-hooks-local/SKILL.md) — opening titles, dialogue captions and thumbnails.
+- [podcast-gold-header-local](podcast-gold-header-local/SKILL.md) — gold captions and a black headline band.
+- [mention-overlays-local](mention-overlays-local/SKILL.md) — time object popups and cutaways to the transcript.
 
-## Full local post-production
+## Editing and audio
 
-- `editing-videos`: editorial decisions, pacing, retakes, B-roll, and finishing.
-- `ffmpeg-skill` and `video-editing-skill`: local FFmpeg operations, delivery checks, and structured edits. Use the portable wrappers documented in `tools/agent-edit/README.md`.
-- `podcast-hooks-local`: opening frame titles, timed dialogue captions, and matching thumbnails.
-- `lyrics-video-local`: sync supplied lyrics to a song, review word timing, and render videoke or lyric videos in reusable styles.
-- `podcast-gold-header-local`: reference-based black headline band, close speaker framing, and bold gold podcast captions.
-- `mention-overlays-local`: time object popups and cutaways from the local transcript, and save select reusable graphics.
-- `contextual-visual-design-local`: invent illustrations, diagrams, and mockups from the meaning of the clip, then use them as popups or cutaways.
-- `local-reel-production-system`: learn a style from reference reels and coordinate the local edit from footage through export; includes the optional object-led split Reel mode and its local agent tool map.
+- [professional-local-editing](professional-local-editing/SKILL.md) — coordinate audio, image, video, captions and final delivery.
+- [editing-videos](editing-videos/SKILL.md) — pacing, retakes, B-roll and finishing.
+- [video-editing-skill](video-editing-skill/SKILL.md) — structured edits and delivery.
+- [ffmpeg-skill](ffmpeg-skill/SKILL.md) — local FFmpeg operations and media checks.
+- [lyrics-video-local](lyrics-video-local/SKILL.md) — sync supplied lyrics and render lyric or videoke videos.
 
-- `professional-local-editing`: routes mixed requests across local Python/FFmpeg, Whisper captions, zoom, reusable assets, HyperFrames, and optional desktop computer controls.
+## Reference skills bundled with tools
 
-All workflows keep media and credentials local.
-
-## brief2mp4 local motion graphics
-
-- `brief2mp4-local` turns written briefs into structured motion-graphic, explainer, lyric, and short-video projects, with a self-check/report workflow.
-- It uses the existing local HyperFrames, FFmpeg, ffprobe, Node, and Python runtimes through `tools/brief2mp4-local/brief2mp4.ps1`.
-- Its shared GSAP and Three.js browser libraries are cached once under `tools/brief2mp4-local/vendor-cache/`; see that folder's `NOTICE.md` for license details. They are copied into a project only when needed for offline portability.
-- Blender, the optional 3D CAD/physics pack, Git Bash, and AI image-to-3D models are not bundled. HyperFrames still relies on the local headless browser, which has crashed on this machine before.
+- [Upstream editing packs](../../tools/upstream-editing/) — planning, audio, captions, motion design, export and other reference guides. Apply the workspace local media policy when using them.
+- [HyperFrames package skills](../../tools/hyperframes/app/node_modules/hyperframes/dist/skills/) — use the active local HyperFrames skill above as the entry point.
+- [GL Transitions catalog skill](../../tools/gl-transitions/catalog/skills/gl-transitions/SKILL.md) — reference for shader transitions.
 
