@@ -8,6 +8,7 @@ Agents author edit plans and reusable code, then run local tools. Never send foo
 
 Use the discoverable skills directly under `.agents/skills/`:
 
+- Original wildlife channel episodes: `wildlife-shorts-local` covers research, storyboards, local animation, and review.
 - Reels/Shorts editing: `shorts-production-local`, `opusclip-local`.
 - 2D character animation, lip sync, 2.5D scenes, and local soundtrack: `animation-2d-local`.
 - Designed video and overlays: `hyperframes-local`, `hyperframes-overlays-local`.
@@ -18,6 +19,7 @@ Do not nest skills under category folders; Codex discovers each skill as a direc
 
 ## Workspace map
 
+- `tools/wildlife-shorts/` — validate episode plans and export an editor's CSV shot list.
 - `tools/animation-2d/` — portable Blender, Krita and Rhubarb setup. See its README for local audio and mouth cues.
 - `tools/ffmpeg/` — portable FFmpeg and ffprobe.
 - `tools/captioning/` — local Whisper executable and English plus multilingual models.

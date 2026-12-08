@@ -15,6 +15,7 @@ below to find a workflow by task.
 
 ## Clips and social video
 
+- [wildlife-shorts-local](wildlife-shorts-local/SKILL.md) — research and create original wildlife episodes with local tools.
 - [shorts-production-local](shorts-production-local/SKILL.md) — batch captioned vertical Shorts.
 - [opusclip-local](opusclip-local/SKILL.md) — select highlights, cut, caption and reframe locally.
 - [local-reel-production-system](local-reel-production-system/SKILL.md) — use reference reels to plan and finish an edit.

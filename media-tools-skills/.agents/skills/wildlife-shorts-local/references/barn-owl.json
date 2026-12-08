@@ -1,0 +1,46 @@
+{
+  "title": "Why a Barn Owl's Ears Are Uneven",
+  "alternate_hook": "The trick behind a barn owl's hearing is hidden under its feathers.",
+  "sources": {
+    "anatomy": "https://www.sciencedirect.com/science/article/pii/S0944200617301964",
+    "hearing": "https://academic.oup.com/iob/article/2/1/obaa001/5709817",
+    "darkness": "https://museum-publications.australian.museum/media/dd/Uploads/Documents/38628/ams370_vXXII_08_LowRes.33b302d.pdf#page=45"
+  },
+  "shots": [
+    {
+      "start_ms": 0,
+      "end_ms": 3600,
+      "visual": "Open on an original owl portrait. A rustle lights up a patch of grass in the foreground.",
+      "narration": "A barn owl can aim at a rustle in the dark. How?",
+      "source_ids": ["hearing", "darkness"]
+    },
+    {
+      "start_ms": 3600,
+      "end_ms": 8900,
+      "visual": "Push toward the face. Trace the outline of the facial disc as a pulse travels inward.",
+      "narration": "Its heart-shaped face helps funnel sound toward its ears.",
+      "source_ids": ["anatomy", "hearing"]
+    },
+    {
+      "start_ms": 8900,
+      "end_ms": 15200,
+      "visual": "Transition to a labeled anatomical illustration. Mark the two ear openings at different heights.",
+      "narration": "Under the feathers, one ear opening sits higher than the other.",
+      "source_ids": ["anatomy"]
+    },
+    {
+      "start_ms": 15200,
+      "end_ms": 22100,
+      "visual": "Show two illustrative sound paths. Animate a single rustle traveling from the grass toward both ears.",
+      "narration": "The same rustle reaches both ears differently. Comparing those signals helps the owl locate it.",
+      "source_ids": ["hearing"]
+    },
+    {
+      "start_ms": 22100,
+      "end_ms": 27800,
+      "visual": "Cut back to the opening angle. The owl turns toward the rustle before the grass moves again.",
+      "narration": "That tiny rustle is enough to tell the owl where to aim.",
+      "source_ids": ["hearing"]
+    }
+  ]
+}
