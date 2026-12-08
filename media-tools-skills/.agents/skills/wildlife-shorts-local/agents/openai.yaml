@@ -1,0 +1,4 @@
+interface:
+  display_name: "Wildlife Shorts Local"
+  short_description: "Plan and edit original wildlife Shorts locally"
+  default_prompt: "Use $wildlife-shorts-local to research, storyboard, and edit an original wildlife Short."
