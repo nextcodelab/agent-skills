@@ -1,0 +1,58 @@
+{
+  "lines": [
+    {
+      "id": "childlike-boy",
+      "model": "kokoro-1.0",
+      "voice": "am_puck",
+      "rate": 0.96,
+      "pitch": 3.2,
+      "text": "I found something by the seat. I think someone is looking for it.",
+      "gap_after": 0.35
+    },
+    {
+      "id": "childlike-girl",
+      "model": "kokoro-1.0",
+      "voice": "af_sky",
+      "rate": 0.98,
+      "pitch": 2.8,
+      "text": "Let’s ask the person at the counter. They can help us.",
+      "gap_after": 0.35
+    },
+    {
+      "id": "adult-female",
+      "model": "kokoro-1.0",
+      "voice": "af_heart",
+      "rate": 0.93,
+      "pitch": 0,
+      "text": "Every small choice can make a difference to someone.",
+      "gap_after": 0.35
+    },
+    {
+      "id": "adult-male",
+      "model": "kokoro-1.0",
+      "voice": "am_adam",
+      "rate": 0.95,
+      "pitch": 0,
+      "text": "Thank you for bringing that in. We’ll look for the owner.",
+      "gap_after": 0.35
+    },
+    {
+      "id": "older-sounding-woman",
+      "model": "kokoro-1.0",
+      "voice": "af_nicole",
+      "rate": 0.82,
+      "pitch": -1.7,
+      "text": "I still remember the day a stranger helped me.",
+      "gap_after": 0.35
+    },
+    {
+      "id": "older-sounding-man",
+      "model": "kokoro-1.0",
+      "voice": "am_onyx",
+      "rate": 0.83,
+      "pitch": -1.8,
+      "text": "Sometimes you do a good thing and never find out how far it goes.",
+      "gap_after": 0.35
+    }
+  ]
+}

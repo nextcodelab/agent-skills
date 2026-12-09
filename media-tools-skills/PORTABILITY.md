@@ -2,6 +2,10 @@
 
 Copy the entire `video-editors` folder to a USB drive or another Windows x64 PC to carry the skills, local tools, projects, and reusable assets together. Keep the top-level folder structure intact: the `.cmd` wrappers resolve tool paths relative to their own location.
 
+For a tools-only drive, copy the toolkit's `.agents/`, `tools/`, `assets/`, and `graphify-out/` folders together. Keep active project footage and exports on the working drive.
+
+The shared Python launcher is `tools/python/python.cmd`. Copy `tools/python/packages/` for Graphify and narration and `tools/narration/models/` for downloaded voice models. The Graphify catalog uses paths relative to the toolkit and can be queried offline with `tools/graphify/graphify.cmd`.
+
 ## What travels with the folder
 
 - `.agents/skills/` — agent editing instructions.

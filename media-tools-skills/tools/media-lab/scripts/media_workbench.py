@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import math
 import subprocess
 import sys
 from pathlib import Path
@@ -111,6 +112,58 @@ def reframe(a: argparse.Namespace) -> None:
     ffmpeg(args + output_args(dst, a.overwrite))
 
 
+def camera(a: argparse.Namespace) -> None:
+    source, destination = a.input.resolve(), a.output.resolve()
+    if source == destination:
+        raise ValueError("Choose an output different from the input")
+    if not math.isfinite(a.seconds) or not math.isfinite(a.start) or a.seconds <= 0 or a.start < 0:
+        raise ValueError("Use a positive duration and a nonnegative start time")
+    if a.fps < 1 or min(a.width, a.height) < 2 or a.width % 2 or a.height % 2:
+        raise ValueError("Use even output dimensions and a positive frame rate")
+    if not all(0 <= value <= 1 for value in (a.focus_x, a.focus_y)) or not 0 < a.amount <= 1:
+        raise ValueError("Use normalized focus coordinates and an amount above 0 and at most 1")
+
+    still = source.suffix.lower() in {".png", ".jpg", ".jpeg", ".bmp", ".tif", ".tiff"}
+    if still and a.start:
+        raise ValueError("--start is only for video inputs")
+    frames = max(1, round(a.seconds * a.fps))
+    progress = f"min(1,on/{max(1, frames - 1)})"
+    if a.move == "snap-in":
+        progress = f"min(1,({progress})/0.28)"
+    ease = f"(1-cos(PI*{progress}))/2"
+    zoom = f"1+{a.amount}*({ease})"
+    if a.move == "pull-out":
+        zoom = f"1+{a.amount}*(1-({ease}))"
+    x, y = str(a.focus_x), str(a.focus_y)
+    if a.move.startswith(("pan-", "tilt-")):
+        zoom = str(1 + a.amount)
+        if a.move.startswith("pan-"):
+            x = ease if a.move == "pan-right" else f"1-({ease})"
+        else:
+            y = ease if a.move == "tilt-down" else f"1-({ease})"
+
+    width, height = 2 * a.width, 2 * a.height
+    filters = [
+        f"scale={width}:{height}:force_original_aspect_ratio=increase:force_divisible_by=2",
+        f"crop={width}:{height}",
+        "setsar=1",
+    ]
+    if not still:
+        filters.insert(0, f"fps={a.fps}")
+    filters.append(
+        f"zoompan=z='{zoom}':x='(iw-iw/zoom)*({x})':y='(ih-ih/zoom)*({y})':"
+        f"d={frames if still else 1}:s={a.width}x{a.height}:fps={a.fps}"
+    )
+    seek = ["-ss", str(a.start)] if a.start else []
+    ffmpeg([
+        *seek, "-i", str(source), "-t", str(frames / a.fps),
+        "-map", "0:v:0", "-map", "0:a?", "-vf", ",".join(filters),
+        "-c:v", "libx264", "-preset", "veryfast", "-crf", "18", "-pix_fmt", "yuv420p",
+        "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart",
+        *output_args(destination, a.overwrite),
+    ])
+
+
 def image_finish(a: argparse.Namespace) -> None:
     src, dst = a.input.resolve(), a.output.resolve()
     if not src.is_file():
@@ -134,6 +187,20 @@ def parser() -> argparse.ArgumentParser:
     q = sub.add_parser("audio-finish", help="Denoise, shape voice, normalize loudness, and fade a new audio copy"); q.add_argument("input", type=Path); q.add_argument("output", type=Path); q.add_argument("--denoise", action="store_true"); q.add_argument("--noise-floor", type=int, default=-25); q.add_argument("--voice", action="store_true"); q.add_argument("--normalize", action="store_true"); q.add_argument("--target-lufs", type=float, default=-16); q.add_argument("--fade-in", type=float, default=0); q.add_argument("--fade-out", type=float, default=0); q.add_argument("--duration", type=float, default=0); q.add_argument("--sample-rate", type=int, default=48000); q.add_argument("--bitrate", default="192k"); q.add_argument("--overwrite", action="store_true"); q.set_defaults(fn=audio_finish)
     q = sub.add_parser("mix-bed", help="Mix local music/SFX under a video's original audio"); q.add_argument("video", type=Path); q.add_argument("bed", type=Path); q.add_argument("output", type=Path); q.add_argument("--duration", type=float, required=True); q.add_argument("--bed-volume", type=float, default=0.12); q.add_argument("--fade-in", type=float, default=0.8); q.add_argument("--fade-out", type=float, default=1.2); q.add_argument("--bitrate", default="192k"); q.add_argument("--overwrite", action="store_true"); q.set_defaults(fn=mix_audio)
     q = sub.add_parser("reframe", help="Export clean portrait/square/landscape framing without a blurred canvas"); q.add_argument("input", type=Path); q.add_argument("output", type=Path); q.add_argument("--width", type=int, default=1080); q.add_argument("--height", type=int, default=1920); q.add_argument("--fit", choices=["cover", "contain"], default="cover"); q.add_argument("--look", choices=["none", "clean", "warm"], default="none"); q.add_argument("--sharpen", action="store_true"); q.add_argument("--fps", type=int, default=0); q.add_argument("--preset", choices=["ultrafast", "veryfast", "fast", "medium"], default="veryfast"); q.add_argument("--crf", type=int, default=18); q.add_argument("--bitrate", default="192k"); q.add_argument("--overwrite", action="store_true"); q.set_defaults(fn=reframe)
+    q = sub.add_parser("camera", help="Add an eased virtual camera move to a still or video")
+    q.add_argument("input", type=Path)
+    q.add_argument("output", type=Path)
+    q.add_argument("--move", choices=["push-in", "pull-out", "pan-left", "pan-right", "tilt-up", "tilt-down", "snap-in"], default="push-in")
+    q.add_argument("--seconds", type=float, required=True)
+    q.add_argument("--start", type=float, default=0)
+    q.add_argument("--width", type=int, default=1280)
+    q.add_argument("--height", type=int, default=720)
+    q.add_argument("--fps", type=int, default=30)
+    q.add_argument("--amount", type=float, default=0.15, help="Extra zoom, from 0 to 1")
+    q.add_argument("--focus-x", type=float, default=0.5, help="Horizontal crop bias, from 0 to 1")
+    q.add_argument("--focus-y", type=float, default=0.5, help="Vertical crop bias, from 0 to 1")
+    q.add_argument("--overwrite", action="store_true")
+    q.set_defaults(fn=camera)
     q = sub.add_parser("image", help="Resize, crop/contain, and apply a restrained local image look"); q.add_argument("input", type=Path); q.add_argument("output", type=Path); q.add_argument("--width", type=int, default=1080); q.add_argument("--height", type=int, default=1920); q.add_argument("--fit", choices=["cover", "contain"], default="cover"); q.add_argument("--look", choices=["none", "clean", "warm"], default="none"); q.add_argument("--sharpen", action="store_true"); q.add_argument("--overwrite", action="store_true"); q.set_defaults(fn=image_finish)
     return p
 

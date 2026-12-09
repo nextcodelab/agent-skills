@@ -13,3 +13,9 @@ description: Produce local illustrated 2D character animation and 2.5D scenes wi
 - Ask for a local MP3 if none was supplied. Use an approved recording for the intended screening or upload. Keep the original and edit a working copy. Lower the music under the dialogue and prayer and bring it up in the montage.
 - Use the toolkit's local FFmpeg, HyperFrames or subtitle workflow for overlays and delivery as needed. Keep project media and rendered videos in the external production folder.
 
+
+## Reusable 3D characters
+
+For rigged or modeled Blender characters, use [Blender characters and reusable assets](../blender-characters-local/SKILL.md). Check the [shared character library](../../../assets/characters/) before creating another reusable model.
+
+

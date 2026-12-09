@@ -1,2 +1,9 @@
 /media-tools-skills/tools/temp/
 /media-tools-skills/tools/animation-2d/runtime/
+/media-tools-skills/.download-staging/
+/media-tools-skills/**/__pycache__/
+/media-tools-skills/tools/hyperframes/runtime/node-v*-win-x64.zip
+
+/productions/
+client_secret*.json
+oauth-client.json

@@ -1,7 +1,7 @@
 [CmdletBinding()]
 param(
-    [ValidateSet('Blender', 'Krita', 'Rhubarb')]
-    [string[]]$Tools = @('Blender', 'Krita', 'Rhubarb')
+    [ValidateSet('Blender', 'Blender52', 'Krita', 'Rhubarb')]
+    [string[]]$Tools = @('Blender', 'Blender52', 'Krita', 'Rhubarb')
 )
 
 $ErrorActionPreference = 'Stop'
@@ -15,6 +15,14 @@ $packages = @(
         TotalBytes = 398351060
         Sha256 = '282b9bfc14065d6341c0d70d83992f80bde09d99e0099bff260c94bbec93803d'
         Exe = 'blender-4.5.17-windows-x64/blender.exe'
+    },
+    @{
+        Tool = 'Blender52'
+        Name = 'blender-5.2.5'
+        Url = 'https://download.blender.org/release/Blender5.2/blender-5.2.5-windows-x64.zip'
+        TotalBytes = 405726688
+        Sha256 = '1fad54a676c3bb08fdcb5a2ae1eaaf02f8c492af02bd5ca292bcdbb28b6bb29a'
+        Exe = 'blender-5.2.5-windows-x64/blender.exe'
     },
     @{
         Tool = 'Krita'
@@ -68,3 +76,5 @@ foreach ($package in $packages) {
     Remove-Item -LiteralPath $stage
     Write-Output $exe
 }
+
+

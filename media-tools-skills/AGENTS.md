@@ -4,23 +4,34 @@
 
 Agents author edit plans and reusable code, then run local tools. Never send footage, transcripts, assets, prompts, or credentials to OpusClip, HeyGen, hosted MCP, cloud rendering, or other hosted media APIs. Do not read or display vendor keys. HyperFrames runs through the local CLI and needs no API key. Preserve source videos and render new copies.
 
+## Social video policy reference
+
+Use [Social video policy notes](SOCIAL_VIDEO_POLICIES.md) when planning or handing off a video for social platforms. Flag project-specific rights, originality, or disclosure questions in the handoff. Use current official guidance when an answer affects distribution, monetization, or disclosure.
+
 ## Skills
 
 Use the discoverable skills directly under `.agents/skills/`:
 
 - Reels/Shorts editing: `shorts-production-local`, `opusclip-local`.
 - 2D character animation, lip sync, 2.5D scenes, and local soundtrack: `animation-2d-local`.
+- Realistic footage, camera moves and frame interpolation: `cinematic-footage-local`.
 - Designed video and overlays: `hyperframes-local`, `hyperframes-overlays-local`.
 - Podcast clips: `podcast-hooks-local` covers first-frame titles, spoken captions, and thumbnails.
 - Editorial decisions: `editing-videos`. Advanced operations and validation: `ffmpeg-skill` and `video-editing-skill` via the Windows wrappers in `tools/agent-edit/`.
 
 Do not nest skills under category folders; Codex discovers each skill as a direct child of `.agents/skills/`. See `.agents/skills/README.md` for the index.
 
+## Find tools and skills
+
+For a tool or skill lookup, start with `graphify-out/GRAPH_REPORT.md` or run `tools\graphify\graphify.cmd query "your task"`. Verify the returned path and check runtime prerequisites before rendering.
+Use `tools\python\python.cmd` for new toolkit Python scripts. Rebuild the Graphify catalog with `tools\graphify\graphify.cmd build` after changing tool or skill paths.
+
 ## Workspace map
 
 - `tools/animation-2d/` — portable Blender, Krita and Rhubarb setup. See its README for local audio and mouth cues.
 - `tools/ffmpeg/` — portable FFmpeg and ffprobe.
 - `tools/captioning/` — local Whisper executable and English plus multilingual models.
+- `tools/narration/` — generate local voiceover WAVs from a UTF-8 script using full-precision Kokoro or a local voice reference with Pocket TTS. See its README for agent and Python usage.
 - `tools/lyrics-video/` — offline lyric timing and videoke rendering. If singing is buried in the mix, try `tools/vocal-separation/` for a CPU vocal and accompaniment split before retrying Whisper.
 - `tools/hyperframes/` — local HyperFrames CLI, Node runtime, and local-only wrapper.
 - `tools/opusclip-local/` — agent-runnable Python/FFmpeg/Whisper workflow, including caption and zoom scripts; this is a local implementation, not OpusClip's service.

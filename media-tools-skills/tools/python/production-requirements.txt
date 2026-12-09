@@ -1,0 +1,21 @@
+# Windows x64 / Python 3.12. NumPy, Pillow, cffi and tqdm come from python-video/vendor.
+opencv-python==5.1.0.95
+av==19.0.2
+scipy==1.18.1
+soundfile==0.14.0
+pyloudnorm==0.2.0
+pysubs2==1.9.1
+scenedetect==0.7.4
+matplotlib==3.11.2
+click~=8.0
+platformdirs>=4
+typing-extensions>=4
+contourpy>=1.0.1
+cycler>=0.10
+fonttools>=4.28.2
+kiwisolver>=1.3.1
+packaging>=20
+pyparsing>=3
+python-dateutil>=2.7
+six>=1.5
+
