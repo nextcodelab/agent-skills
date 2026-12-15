@@ -56,3 +56,4 @@ Keep actual video exports and project media in the user's external project folde
 
 - `.agents/skills/brief2mp4-local/` — brief-to-motion-graphics, lyric videos, 82 art-form recipes, and frame-by-frame delivery checks. Use the PowerShell bridge in `tools/brief2mp4-local/` to reuse bundled FFmpeg, HyperFrames, Node, and Python.
 - `tools/brief2mp4-local/vendor-cache/` — shared GSAP and Three.js browser files; optional project vendoring keeps generated projects offline and movable. See `NOTICE.md` for licenses.
+
