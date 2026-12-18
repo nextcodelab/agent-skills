@@ -1,10 +1,217 @@
 {
   "version": 1,
   "items": [
-    {"id":"synthetic-soft-piano-v1","file":"synthetic/soft-piano.wav","kind":"synthetic-piano-like-chord","duration_seconds":1.5,"tags":["gentle","reveal","birthday","warm"],"source":"Original procedural synthesis by tools/media-lab/scripts/synth_sfx.py","license":"Original local generation"},
-    {"id":"synthetic-bright-piano-v1","file":"synthetic/bright-piano.wav","kind":"synthetic-piano-like-chord","duration_seconds":1.2,"tags":["bright","reveal","success","uplifting"],"source":"Original procedural synthesis by tools/media-lab/scripts/synth_sfx.py","license":"Original local generation"},
-    {"id":"synthetic-soft-impact-v1","file":"synthetic/soft-impact.wav","kind":"synthetic-impact","duration_seconds":0.7,"tags":["soft","transition","emphasis"],"source":"Original procedural synthesis by tools/media-lab/scripts/synth_sfx.py","license":"Original local generation"},
-    {"id":"synthetic-sparkle-v1","file":"synthetic/sparkle.wav","kind":"synthetic-chime","duration_seconds":1.0,"tags":["sparkle","reveal","playful"],"source":"Original procedural synthesis by tools/media-lab/scripts/synth_sfx.py","license":"Original local generation"},
-    {"id":"synthetic-whoosh-v1","file":"synthetic/whoosh.wav","kind":"synthetic-whoosh","duration_seconds":1.0,"tags":["sweep","transition","motion"],"source":"Original procedural synthesis by tools/media-lab/scripts/synth_sfx.py","license":"Original local generation"}
+    {
+      "id": "synthetic-soft-piano-v1",
+      "file": "synthetic/soft-piano.wav",
+      "kind": "synthetic-piano-like-chord",
+      "duration_seconds": 1.5,
+      "tags": [
+        "gentle",
+        "reveal",
+        "birthday",
+        "warm"
+      ],
+      "source": "Original procedural synthesis by tools/media-lab/scripts/synth_sfx.py",
+      "license": "Original local generation"
+    },
+    {
+      "id": "synthetic-bright-piano-v1",
+      "file": "synthetic/bright-piano.wav",
+      "kind": "synthetic-piano-like-chord",
+      "duration_seconds": 1.2,
+      "tags": [
+        "bright",
+        "reveal",
+        "success",
+        "uplifting"
+      ],
+      "source": "Original procedural synthesis by tools/media-lab/scripts/synth_sfx.py",
+      "license": "Original local generation"
+    },
+    {
+      "id": "synthetic-soft-impact-v1",
+      "file": "synthetic/soft-impact.wav",
+      "kind": "synthetic-impact",
+      "duration_seconds": 0.7,
+      "tags": [
+        "soft",
+        "transition",
+        "emphasis"
+      ],
+      "source": "Original procedural synthesis by tools/media-lab/scripts/synth_sfx.py",
+      "license": "Original local generation"
+    },
+    {
+      "id": "synthetic-sparkle-v1",
+      "file": "synthetic/sparkle.wav",
+      "kind": "synthetic-chime",
+      "duration_seconds": 1.0,
+      "tags": [
+        "sparkle",
+        "reveal",
+        "playful"
+      ],
+      "source": "Original procedural synthesis by tools/media-lab/scripts/synth_sfx.py",
+      "license": "Original local generation"
+    },
+    {
+      "id": "synthetic-whoosh-v1",
+      "file": "synthetic/whoosh.wav",
+      "kind": "synthetic-whoosh",
+      "duration_seconds": 1.0,
+      "tags": [
+        "sweep",
+        "transition",
+        "motion"
+      ],
+      "source": "Original procedural synthesis by tools/media-lab/scripts/synth_sfx.py",
+      "license": "Original local generation"
+    },
+    {
+      "id": "shorts-reaction-air-swipe-short",
+      "file": "shorts-reactions/air-swipe-short.wav",
+      "kind": "original-synthetic",
+      "duration_seconds": 0.26,
+      "tags": [
+        "zoom",
+        "cut",
+        "short"
+      ],
+      "source": "assets/sound-effects/shorts-reactions/generate.py",
+      "license": "Original local generation"
+    },
+    {
+      "id": "shorts-reaction-air-swipe-long",
+      "file": "shorts-reactions/air-swipe-long.wav",
+      "kind": "original-synthetic",
+      "duration_seconds": 0.65,
+      "tags": [
+        "transition",
+        "sweep"
+      ],
+      "source": "assets/sound-effects/shorts-reactions/generate.py",
+      "license": "Original local generation"
+    },
+    {
+      "id": "shorts-reaction-reverse-rise",
+      "file": "shorts-reactions/reverse-rise.wav",
+      "kind": "original-synthetic",
+      "duration_seconds": 0.48,
+      "tags": [
+        "anticipation",
+        "build"
+      ],
+      "source": "assets/sound-effects/shorts-reactions/generate.py",
+      "license": "Original local generation"
+    },
+    {
+      "id": "shorts-reaction-bass-drop",
+      "file": "shorts-reactions/bass-drop.wav",
+      "kind": "original-synthetic",
+      "duration_seconds": 0.54,
+      "tags": [
+        "impact",
+        "punchline"
+      ],
+      "source": "assets/sound-effects/shorts-reactions/generate.py",
+      "license": "Original local generation"
+    },
+    {
+      "id": "shorts-reaction-dry-tap",
+      "file": "shorts-reactions/dry-tap.wav",
+      "kind": "original-synthetic",
+      "duration_seconds": 0.11,
+      "tags": [
+        "dialogue",
+        "click"
+      ],
+      "source": "assets/sound-effects/shorts-reactions/generate.py",
+      "license": "Original local generation"
+    },
+    {
+      "id": "shorts-reaction-double-tap",
+      "file": "shorts-reactions/double-tap.wav",
+      "kind": "original-synthetic",
+      "duration_seconds": 0.34,
+      "tags": [
+        "dialogue",
+        "rhythm"
+      ],
+      "source": "assets/sound-effects/shorts-reactions/generate.py",
+      "license": "Original local generation"
+    },
+    {
+      "id": "shorts-reaction-elastic-pop",
+      "file": "shorts-reactions/elastic-pop.wav",
+      "kind": "original-synthetic",
+      "duration_seconds": 0.26,
+      "tags": [
+        "reaction",
+        "playful"
+      ],
+      "source": "assets/sound-effects/shorts-reactions/generate.py",
+      "license": "Original local generation"
+    },
+    {
+      "id": "shorts-reaction-comic-fall",
+      "file": "shorts-reactions/comic-fall.wav",
+      "kind": "original-synthetic",
+      "duration_seconds": 0.3,
+      "tags": [
+        "comedy",
+        "reversal"
+      ],
+      "source": "assets/sound-effects/shorts-reactions/generate.py",
+      "license": "Original local generation"
+    },
+    {
+      "id": "shorts-reaction-impact-attack",
+      "file": "shorts-reactions/impact-attack.wav",
+      "kind": "original-synthetic",
+      "duration_seconds": 0.27,
+      "tags": [
+        "impact",
+        "punch-in"
+      ],
+      "source": "assets/sound-effects/shorts-reactions/generate.py",
+      "license": "Original local generation"
+    },
+    {
+      "id": "shorts-reaction-muted-thud",
+      "file": "shorts-reactions/muted-thud.wav",
+      "kind": "original-synthetic",
+      "duration_seconds": 0.35,
+      "tags": [
+        "soft",
+        "impact"
+      ],
+      "source": "assets/sound-effects/shorts-reactions/generate.py",
+      "license": "Original local generation"
+    },
+    {
+      "id": "shorts-reaction-digital-tick",
+      "file": "shorts-reactions/digital-tick.wav",
+      "kind": "original-synthetic",
+      "duration_seconds": 0.12,
+      "tags": [
+        "text",
+        "ui"
+      ],
+      "source": "assets/sound-effects/shorts-reactions/generate.py",
+      "license": "Original local generation"
+    },
+    {
+      "id": "shorts-reaction-bright-chime",
+      "file": "shorts-reactions/bright-chime.wav",
+      "kind": "original-synthetic",
+      "duration_seconds": 0.55,
+      "tags": [
+        "reveal",
+        "sparkle"
+      ],
+      "source": "assets/sound-effects/shorts-reactions/generate.py",
+      "license": "Original local generation"
+    }
   ]
 }

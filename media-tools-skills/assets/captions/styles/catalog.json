@@ -1,7 +1,442 @@
 [
- {"id":"podcast-gold-closeup","file":"podcast-gold-closeup.json","tags":["podcast","gold","uppercase","word-sync"],"languages":["en","tl","taglish"],"animation":"active-word"},
- {"id":"podcast-clean-highlight","file":"podcast-clean-highlight.json","tags":["podcast","clean","keyword-highlight","lower-third"],"languages":["en","tl","taglish"],"animation":"fade"},
- {"id":"karaoke-lyrics","file":"karaoke-lyrics.json","tags":["karaoke","lyrics","word-sync","bold"],"languages":["en","tl","taglish"],"animation":"active-word"},
- {"id":"minimal-white","file":"minimal-white.json","tags":["minimal","clean","interview","low-distraction"],"languages":["en","tl","taglish"],"animation":"none"},
- {"id":"pop-word-highlight","file":"pop-word-highlight.json","tags":["social","punchy","keyword-highlight","pop"],"languages":["en","tl","taglish"],"animation":"pop"}
+  {
+    "id": "podcast-gold-closeup",
+    "file": "podcast-gold-closeup.json",
+    "tags": [
+      "podcast",
+      "gold",
+      "uppercase",
+      "word-sync"
+    ],
+    "languages": [
+      "en",
+      "tl",
+      "taglish"
+    ],
+    "animation": "active-word"
+  },
+  {
+    "id": "podcast-clean-highlight",
+    "file": "podcast-clean-highlight.json",
+    "tags": [
+      "podcast",
+      "clean",
+      "keyword-highlight",
+      "lower-third"
+    ],
+    "languages": [
+      "en",
+      "tl",
+      "taglish"
+    ],
+    "animation": "fade"
+  },
+  {
+    "id": "karaoke-lyrics",
+    "file": "karaoke-lyrics.json",
+    "tags": [
+      "karaoke",
+      "lyrics",
+      "word-sync",
+      "bold"
+    ],
+    "languages": [
+      "en",
+      "tl",
+      "taglish"
+    ],
+    "animation": "active-word"
+  },
+  {
+    "id": "minimal-white",
+    "file": "minimal-white.json",
+    "tags": [
+      "minimal",
+      "clean",
+      "interview",
+      "low-distraction"
+    ],
+    "languages": [
+      "en",
+      "tl",
+      "taglish"
+    ],
+    "animation": "none"
+  },
+  {
+    "id": "pop-word-highlight",
+    "file": "pop-word-highlight.json",
+    "tags": [
+      "social",
+      "punchy",
+      "keyword-highlight",
+      "pop"
+    ],
+    "languages": [
+      "en",
+      "tl",
+      "taglish"
+    ],
+    "animation": "pop"
+  },
+  {
+    "id": "shorts-anton-regular",
+    "file": "shorts-anton-regular.json",
+    "tags": [
+      "shorts",
+      "vertical",
+      "uppercase",
+      "word-highlight",
+      "sun-yellow"
+    ],
+    "languages": [
+      "en",
+      "tl",
+      "taglish"
+    ],
+    "animation": "pop-word-highlight",
+    "font_file": "anton/Anton-Regular.ttf"
+  },
+  {
+    "id": "shorts-bangers-regular",
+    "file": "shorts-bangers-regular.json",
+    "tags": [
+      "shorts",
+      "vertical",
+      "uppercase",
+      "word-highlight",
+      "electric-green"
+    ],
+    "languages": [
+      "en",
+      "tl",
+      "taglish"
+    ],
+    "animation": "pop-word-highlight",
+    "font_file": "bangers/Bangers-Regular.ttf"
+  },
+  {
+    "id": "shorts-bebasneue-regular",
+    "file": "shorts-bebasneue-regular.json",
+    "tags": [
+      "shorts",
+      "vertical",
+      "uppercase",
+      "word-highlight",
+      "hot-red"
+    ],
+    "languages": [
+      "en",
+      "tl",
+      "taglish"
+    ],
+    "animation": "pop-word-highlight",
+    "font_file": "bebasneue/BebasNeue-Regular.ttf"
+  },
+  {
+    "id": "shorts-barlowcondensed-extrabold",
+    "file": "shorts-barlowcondensed-extrabold.json",
+    "tags": [
+      "shorts",
+      "vertical",
+      "uppercase",
+      "word-highlight",
+      "cyan"
+    ],
+    "languages": [
+      "en",
+      "tl",
+      "taglish"
+    ],
+    "animation": "pop-word-highlight",
+    "font_file": "barlowcondensed/BarlowCondensed-ExtraBold.ttf"
+  },
+  {
+    "id": "shorts-barlowcondensed-extrabolditalic",
+    "file": "shorts-barlowcondensed-extrabolditalic.json",
+    "tags": [
+      "shorts",
+      "vertical",
+      "uppercase",
+      "word-highlight",
+      "orange"
+    ],
+    "languages": [
+      "en",
+      "tl",
+      "taglish"
+    ],
+    "animation": "pop-word-highlight",
+    "font_file": "barlowcondensed/BarlowCondensed-ExtraBoldItalic.ttf"
+  },
+  {
+    "id": "shorts-barlowcondensed-black",
+    "file": "shorts-barlowcondensed-black.json",
+    "tags": [
+      "shorts",
+      "vertical",
+      "uppercase",
+      "word-highlight",
+      "pink"
+    ],
+    "languages": [
+      "en",
+      "tl",
+      "taglish"
+    ],
+    "animation": "pop-word-highlight",
+    "font_file": "barlowcondensed/BarlowCondensed-Black.ttf"
+  },
+  {
+    "id": "shorts-oswald-bold",
+    "file": "shorts-oswald-bold.json",
+    "tags": [
+      "shorts",
+      "vertical",
+      "uppercase",
+      "word-highlight",
+      "violet"
+    ],
+    "languages": [
+      "en",
+      "tl",
+      "taglish"
+    ],
+    "animation": "pop-word-highlight",
+    "font_file": "oswald/Oswald-Bold.ttf"
+  },
+  {
+    "id": "shorts-robotocondensed-extrabold",
+    "file": "shorts-robotocondensed-extrabold.json",
+    "tags": [
+      "shorts",
+      "vertical",
+      "uppercase",
+      "word-highlight",
+      "sky-blue"
+    ],
+    "languages": [
+      "en",
+      "tl",
+      "taglish"
+    ],
+    "animation": "pop-word-highlight",
+    "font_file": "robotocondensed/RobotoCondensed-ExtraBold.ttf"
+  },
+  {
+    "id": "shorts-robotocondensed-extrabolditalic",
+    "file": "shorts-robotocondensed-extrabolditalic.json",
+    "tags": [
+      "shorts",
+      "vertical",
+      "uppercase",
+      "word-highlight",
+      "lime"
+    ],
+    "languages": [
+      "en",
+      "tl",
+      "taglish"
+    ],
+    "animation": "pop-word-highlight",
+    "font_file": "robotocondensed/RobotoCondensed-ExtraBoldItalic.ttf"
+  },
+  {
+    "id": "shorts-poppins-extrabold",
+    "file": "shorts-poppins-extrabold.json",
+    "tags": [
+      "shorts",
+      "vertical",
+      "uppercase",
+      "word-highlight",
+      "gold"
+    ],
+    "languages": [
+      "en",
+      "tl",
+      "taglish"
+    ],
+    "animation": "pop-word-highlight",
+    "font_file": "poppins/Poppins-ExtraBold.ttf"
+  },
+  {
+    "id": "shorts-poppins-bolditalic",
+    "file": "shorts-poppins-bolditalic.json",
+    "tags": [
+      "shorts",
+      "vertical",
+      "uppercase",
+      "word-highlight",
+      "coral"
+    ],
+    "languages": [
+      "en",
+      "tl",
+      "taglish"
+    ],
+    "animation": "pop-word-highlight",
+    "font_file": "poppins/Poppins-BoldItalic.ttf"
+  },
+  {
+    "id": "shorts-montserrat-extrabold",
+    "file": "shorts-montserrat-extrabold.json",
+    "tags": [
+      "shorts",
+      "vertical",
+      "uppercase",
+      "word-highlight",
+      "mint"
+    ],
+    "languages": [
+      "en",
+      "tl",
+      "taglish"
+    ],
+    "animation": "pop-word-highlight",
+    "font_file": "montserrat/Montserrat-ExtraBold.ttf"
+  },
+  {
+    "id": "shorts-montserrat-extrabolditalic",
+    "file": "shorts-montserrat-extrabolditalic.json",
+    "tags": [
+      "shorts",
+      "vertical",
+      "uppercase",
+      "word-highlight",
+      "lavender"
+    ],
+    "languages": [
+      "en",
+      "tl",
+      "taglish"
+    ],
+    "animation": "pop-word-highlight",
+    "font_file": "montserrat/Montserrat-ExtraBoldItalic.ttf"
+  },
+  {
+    "id": "shorts-archivoblack-regular",
+    "file": "shorts-archivoblack-regular.json",
+    "tags": [
+      "shorts",
+      "vertical",
+      "uppercase",
+      "word-highlight",
+      "peach"
+    ],
+    "languages": [
+      "en",
+      "tl",
+      "taglish"
+    ],
+    "animation": "pop-word-highlight",
+    "font_file": "archivoblack/ArchivoBlack-Regular.ttf"
+  },
+  {
+    "id": "shorts-teko-bold",
+    "file": "shorts-teko-bold.json",
+    "tags": [
+      "shorts",
+      "vertical",
+      "uppercase",
+      "word-highlight",
+      "ice"
+    ],
+    "languages": [
+      "en",
+      "tl",
+      "taglish"
+    ],
+    "animation": "pop-word-highlight",
+    "font_file": "teko/Teko-Bold.ttf"
+  },
+  {
+    "id": "shorts-leaguespartan-extrabold",
+    "file": "shorts-leaguespartan-extrabold.json",
+    "tags": [
+      "shorts",
+      "vertical",
+      "uppercase",
+      "word-highlight",
+      "white"
+    ],
+    "languages": [
+      "en",
+      "tl",
+      "taglish"
+    ],
+    "animation": "pop-word-highlight",
+    "font_file": "leaguespartan/LeagueSpartan-ExtraBold.ttf"
+  },
+  {
+    "id": "shorts-lilitaone-regular",
+    "file": "shorts-lilitaone-regular.json",
+    "tags": [
+      "shorts",
+      "vertical",
+      "uppercase",
+      "word-highlight",
+      "yellow-green"
+    ],
+    "languages": [
+      "en",
+      "tl",
+      "taglish"
+    ],
+    "animation": "pop-word-highlight",
+    "font_file": "lilitaone/LilitaOne-Regular.ttf"
+  },
+  {
+    "id": "shorts-righteous-regular",
+    "file": "shorts-righteous-regular.json",
+    "tags": [
+      "shorts",
+      "vertical",
+      "uppercase",
+      "word-highlight",
+      "magenta"
+    ],
+    "languages": [
+      "en",
+      "tl",
+      "taglish"
+    ],
+    "animation": "pop-word-highlight",
+    "font_file": "righteous/Righteous-Regular.ttf"
+  },
+  {
+    "id": "shorts-barlow-black",
+    "file": "shorts-barlow-black.json",
+    "tags": [
+      "shorts",
+      "vertical",
+      "uppercase",
+      "word-highlight",
+      "amber"
+    ],
+    "languages": [
+      "en",
+      "tl",
+      "taglish"
+    ],
+    "animation": "pop-word-highlight",
+    "font_file": "barlow/Barlow-Black.ttf"
+  },
+  {
+    "id": "shorts-barlow-blackitalic",
+    "file": "shorts-barlow-blackitalic.json",
+    "tags": [
+      "shorts",
+      "vertical",
+      "uppercase",
+      "word-highlight",
+      "aqua"
+    ],
+    "languages": [
+      "en",
+      "tl",
+      "taglish"
+    ],
+    "animation": "pop-word-highlight",
+    "font_file": "barlow/Barlow-BlackItalic.ttf"
+  }
 ]

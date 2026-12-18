@@ -1,0 +1,167 @@
+{
+  "pack": "shorts-motion",
+  "items": [
+    {
+      "id": "shorts-arrow-right",
+      "svg": "svg/shorts-motion/arrow-right.svg",
+      "png": "png/shorts-motion/arrow-right.png",
+      "tags": [
+        "point",
+        "direction"
+      ],
+      "source": "Original local vector and Pillow rendering",
+      "license": "Original local creation"
+    },
+    {
+      "id": "shorts-arrow-left",
+      "svg": "svg/shorts-motion/arrow-left.svg",
+      "png": "png/shorts-motion/arrow-left.png",
+      "tags": [
+        "point",
+        "direction"
+      ],
+      "source": "Original local vector and Pillow rendering",
+      "license": "Original local creation"
+    },
+    {
+      "id": "shorts-zoom-in",
+      "svg": "svg/shorts-motion/zoom-in.svg",
+      "png": "png/shorts-motion/zoom-in.png",
+      "tags": [
+        "zoom",
+        "motion"
+      ],
+      "source": "Original local vector and Pillow rendering",
+      "license": "Original local creation"
+    },
+    {
+      "id": "shorts-miss-cross",
+      "svg": "svg/shorts-motion/miss-cross.svg",
+      "png": "png/shorts-motion/miss-cross.png",
+      "tags": [
+        "miss",
+        "red",
+        "attempt"
+      ],
+      "source": "Original local vector and Pillow rendering",
+      "license": "Original local creation"
+    },
+    {
+      "id": "shorts-success-check",
+      "svg": "svg/shorts-motion/success-check.svg",
+      "png": "png/shorts-motion/success-check.png",
+      "tags": [
+        "success",
+        "green",
+        "attempt"
+      ],
+      "source": "Original local vector and Pillow rendering",
+      "license": "Original local creation"
+    },
+    {
+      "id": "shorts-impact-burst",
+      "svg": "svg/shorts-motion/impact-burst.svg",
+      "png": "png/shorts-motion/impact-burst.png",
+      "tags": [
+        "impact",
+        "surprise"
+      ],
+      "source": "Original local vector and Pillow rendering",
+      "license": "Original local creation"
+    },
+    {
+      "id": "shorts-shock-rays",
+      "svg": "svg/shorts-motion/shock-rays.svg",
+      "png": "png/shorts-motion/shock-rays.png",
+      "tags": [
+        "surprise",
+        "reaction"
+      ],
+      "source": "Original local vector and Pillow rendering",
+      "license": "Original local creation"
+    },
+    {
+      "id": "shorts-replay",
+      "svg": "svg/shorts-motion/replay.svg",
+      "png": "png/shorts-motion/replay.png",
+      "tags": [
+        "replay",
+        "play"
+      ],
+      "source": "Original local vector and Pillow rendering",
+      "license": "Original local creation"
+    },
+    {
+      "id": "shorts-speed-lines",
+      "svg": "svg/shorts-motion/speed-lines.svg",
+      "png": "png/shorts-motion/speed-lines.png",
+      "tags": [
+        "motion",
+        "speed"
+      ],
+      "source": "Original local vector and Pillow rendering",
+      "license": "Original local creation"
+    },
+    {
+      "id": "shorts-try-1",
+      "svg": "svg/shorts-motion/try-1.svg",
+      "png": "png/shorts-motion/try-1.png",
+      "tags": [
+        "attempt",
+        "count",
+        "label"
+      ],
+      "source": "Original local vector and Pillow rendering",
+      "license": "Original local creation"
+    },
+    {
+      "id": "shorts-try-2",
+      "svg": "svg/shorts-motion/try-2.svg",
+      "png": "png/shorts-motion/try-2.png",
+      "tags": [
+        "attempt",
+        "count",
+        "label"
+      ],
+      "source": "Original local vector and Pillow rendering",
+      "license": "Original local creation"
+    },
+    {
+      "id": "shorts-try-3",
+      "svg": "svg/shorts-motion/try-3.svg",
+      "png": "png/shorts-motion/try-3.png",
+      "tags": [
+        "attempt",
+        "count",
+        "label"
+      ],
+      "source": "Original local vector and Pillow rendering",
+      "license": "Original local creation"
+    },
+    {
+      "id": "shorts-question",
+      "svg": "svg/shorts-motion/question.svg",
+      "png": "png/shorts-motion/question.png",
+      "tags": [
+        "reaction",
+        "question",
+        "label"
+      ],
+      "source": "Original local vector and Pillow rendering",
+      "license": "Original local creation"
+    },
+    {
+      "id": "shorts-surprise",
+      "svg": "svg/shorts-motion/surprise.svg",
+      "png": "png/shorts-motion/surprise.png",
+      "tags": [
+        "reaction",
+        "question",
+        "label"
+      ],
+      "source": "Original local vector and Pillow rendering",
+      "license": "Original local creation"
+    }
+  ],
+  "path_base": ".."
+}

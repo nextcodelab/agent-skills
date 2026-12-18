@@ -18,6 +18,7 @@ below to find a workflow by task.
 ## Clips and social video
 
 - [shorts-production-local](shorts-production-local/SKILL.md) — batch captioned vertical Shorts.
+- [deagzzzshorts-editing-local](deagzzzshorts-editing-local/SKILL.md) — four learned Shorts structures, reaction cuts, attempt labels and color cues.
 - [opusclip-local](opusclip-local/SKILL.md) — select highlights, cut, caption and reframe locally.
 - [local-reel-production-system](local-reel-production-system/SKILL.md) — use reference reels to plan and finish an edit.
 - [podcast-hooks-local](podcast-hooks-local/SKILL.md) — opening titles, dialogue captions and thumbnails.

@@ -14,3 +14,9 @@ Use the original RGBA PNGs in `png/finance-micro/` for short, contextual illustr
 
 See `png/finance-micro/sticker-pack.json` for topic tags and provenance. Run `python draw_stickers.py` in that folder to regenerate the PNGs with Pillow.
 
+
+## Shorts motion stickers
+
+The original transparent stickers in `svg/shorts-motion/` and `png/shorts-motion/` include arrows, zoom, impact, replay, attempt counts, and red/green results. See `shorts-motion/catalog.json` for tags and both file paths. Regenerate with `python shorts-motion/generate.py` using Pillow and the bundled Barlow Condensed Black font.
+
+Use a label only when the footage supports it. Keep it clear of faces and captions.

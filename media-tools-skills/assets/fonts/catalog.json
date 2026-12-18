@@ -1,0 +1,209 @@
+{
+  "version": 1,
+  "source": "Google Fonts official repository",
+  "items": [
+    {
+      "file": "anton/Anton-Regular.ttf",
+      "source": "https://raw.githubusercontent.com/google/fonts/main/ofl/anton/Anton-Regular.ttf",
+      "sha256": "a4ba3a92350ebb031da0cb47630ac49eb265082ca1bc0450442f4a83ab947cab",
+      "license": "SIL OFL 1.1",
+      "license_file": "anton/OFL.txt"
+    },
+    {
+      "file": "bangers/Bangers-Regular.ttf",
+      "source": "https://raw.githubusercontent.com/google/fonts/main/ofl/bangers/Bangers-Regular.ttf",
+      "sha256": "4160a7311de9342674cce9160cde9fcbb30f48190397d86ff1b70b455af65824",
+      "license": "SIL OFL 1.1",
+      "license_file": "bangers/OFL.txt"
+    },
+    {
+      "file": "bebasneue/BebasNeue-Regular.ttf",
+      "source": "https://raw.githubusercontent.com/google/fonts/main/ofl/bebasneue/BebasNeue-Regular.ttf",
+      "sha256": "08e4623805102d819f58601e46e345648846075e363b2ceb23313c2d1c83ec73",
+      "license": "SIL OFL 1.1",
+      "license_file": "bebasneue/OFL.txt"
+    },
+    {
+      "file": "barlowcondensed/BarlowCondensed-ExtraBold.ttf",
+      "source": "https://raw.githubusercontent.com/google/fonts/main/ofl/barlowcondensed/BarlowCondensed-ExtraBold.ttf",
+      "sha256": "724c9c25952d5f4a2d87185d9767aa006144c5f0d944dc05bf7d5d603551c260",
+      "license": "SIL OFL 1.1",
+      "license_file": "barlowcondensed/OFL.txt"
+    },
+    {
+      "file": "barlowcondensed/BarlowCondensed-ExtraBoldItalic.ttf",
+      "source": "https://raw.githubusercontent.com/google/fonts/main/ofl/barlowcondensed/BarlowCondensed-ExtraBoldItalic.ttf",
+      "sha256": "331783dae9ec0c398f4d32c9fd5a56d4c602caa0c1628c2b9cbfe93f48eb68c9",
+      "license": "SIL OFL 1.1",
+      "license_file": "barlowcondensed/OFL.txt"
+    },
+    {
+      "file": "barlowcondensed/BarlowCondensed-Black.ttf",
+      "source": "https://raw.githubusercontent.com/google/fonts/main/ofl/barlowcondensed/BarlowCondensed-Black.ttf",
+      "sha256": "e74b750df582c608f35db467b711b2b60d2217618e85e60b72b42dfd00446cab",
+      "license": "SIL OFL 1.1",
+      "license_file": "barlowcondensed/OFL.txt"
+    },
+    {
+      "file": "oswald/Oswald[wght].ttf",
+      "source": "https://raw.githubusercontent.com/google/fonts/main/ofl/oswald/Oswald%5Bwght%5D.ttf",
+      "sha256": "5b38c246e255a12f5712d640d56bcced0472466fc68983d2d0410ec0457c2817",
+      "license": "SIL OFL 1.1",
+      "license_file": "oswald/OFL.txt"
+    },
+    {
+      "file": "robotocondensed/RobotoCondensed[wght].ttf",
+      "source": "https://raw.githubusercontent.com/google/fonts/main/ofl/robotocondensed/RobotoCondensed%5Bwght%5D.ttf",
+      "sha256": "dace262afcee68a5276f200d8026c57221735c0118ab5fda8c2c0d3dc409a8d0",
+      "license": "SIL OFL 1.1",
+      "license_file": "robotocondensed/OFL.txt"
+    },
+    {
+      "file": "robotocondensed/RobotoCondensed-Italic[wght].ttf",
+      "source": "https://raw.githubusercontent.com/google/fonts/main/ofl/robotocondensed/RobotoCondensed-Italic%5Bwght%5D.ttf",
+      "sha256": "78f643b1923008b00dfc9b371a2ecd4d80a017722925f1a3fac9940be56d1b7d",
+      "license": "SIL OFL 1.1",
+      "license_file": "robotocondensed/OFL.txt"
+    },
+    {
+      "file": "poppins/Poppins-ExtraBold.ttf",
+      "source": "https://raw.githubusercontent.com/google/fonts/main/ofl/poppins/Poppins-ExtraBold.ttf",
+      "sha256": "f2ab17c1a63a0ecc12c2461848fc8a469395e3cd2d641803e889c643d9f958e1",
+      "license": "SIL OFL 1.1",
+      "license_file": "poppins/OFL.txt"
+    },
+    {
+      "file": "poppins/Poppins-BoldItalic.ttf",
+      "source": "https://raw.githubusercontent.com/google/fonts/main/ofl/poppins/Poppins-BoldItalic.ttf",
+      "sha256": "3572ac8116a0ac7317d342262b29937bcbaf94d8f03f90df6fe666fa7e2fb43a",
+      "license": "SIL OFL 1.1",
+      "license_file": "poppins/OFL.txt"
+    },
+    {
+      "file": "montserrat/Montserrat[wght].ttf",
+      "source": "https://raw.githubusercontent.com/google/fonts/main/ofl/montserrat/Montserrat%5Bwght%5D.ttf",
+      "sha256": "0f7b311b2f3279e4eef9b2f968bcdbab6e28f4daeb1f049f4f278a902bcd82f7",
+      "license": "SIL OFL 1.1",
+      "license_file": "montserrat/OFL.txt"
+    },
+    {
+      "file": "montserrat/Montserrat-Italic[wght].ttf",
+      "source": "https://raw.githubusercontent.com/google/fonts/main/ofl/montserrat/Montserrat-Italic%5Bwght%5D.ttf",
+      "sha256": "51607f316bc020e59f03cbf51543eecffbea501c0b31d73e5b82927c5cca442c",
+      "license": "SIL OFL 1.1",
+      "license_file": "montserrat/OFL.txt"
+    },
+    {
+      "file": "archivoblack/ArchivoBlack-Regular.ttf",
+      "source": "https://raw.githubusercontent.com/google/fonts/main/ofl/archivoblack/ArchivoBlack-Regular.ttf",
+      "sha256": "dd9a89a019b4849f66ab75455fe7bdf931311042cbb0f0f97acc061539703180",
+      "license": "SIL OFL 1.1",
+      "license_file": "archivoblack/OFL.txt"
+    },
+    {
+      "file": "teko/Teko[wght].ttf",
+      "source": "https://raw.githubusercontent.com/google/fonts/main/ofl/teko/Teko%5Bwght%5D.ttf",
+      "sha256": "d1321889f262bbbff632e7976349853399cd097b6f382d4b19790c915c13c1ae",
+      "license": "SIL OFL 1.1",
+      "license_file": "teko/OFL.txt"
+    },
+    {
+      "file": "leaguespartan/LeagueSpartan[wght].ttf",
+      "source": "https://raw.githubusercontent.com/google/fonts/main/ofl/leaguespartan/LeagueSpartan%5Bwght%5D.ttf",
+      "sha256": "2dbb6290b39ab7c48a40b18f74ca59ef48a69a015c3ea0542703f0c6ce51d617",
+      "license": "SIL OFL 1.1",
+      "license_file": "leaguespartan/OFL.txt"
+    },
+    {
+      "file": "lilitaone/LilitaOne-Regular.ttf",
+      "source": "https://raw.githubusercontent.com/google/fonts/main/ofl/lilitaone/LilitaOne-Regular.ttf",
+      "sha256": "f5b641c45c69d772ee4eda687bc9fda411d5cad6b0b45371491da4580cbc8d59",
+      "license": "SIL OFL 1.1",
+      "license_file": "lilitaone/OFL.txt"
+    },
+    {
+      "file": "righteous/Righteous-Regular.ttf",
+      "source": "https://raw.githubusercontent.com/google/fonts/main/ofl/righteous/Righteous-Regular.ttf",
+      "sha256": "2ffb3fe5c27d7e6571210b800448c4e234e651b46c6b4426c1bb567e5341348a",
+      "license": "SIL OFL 1.1",
+      "license_file": "righteous/OFL.txt"
+    },
+    {
+      "file": "barlow/Barlow-Black.ttf",
+      "source": "https://raw.githubusercontent.com/google/fonts/main/ofl/barlow/Barlow-Black.ttf",
+      "sha256": "fc4f74e8475b181003f7597450c62d630622b417e367a6842972b286c49f9440",
+      "license": "SIL OFL 1.1",
+      "license_file": "barlow/OFL.txt"
+    },
+    {
+      "file": "barlow/Barlow-BlackItalic.ttf",
+      "source": "https://raw.githubusercontent.com/google/fonts/main/ofl/barlow/Barlow-BlackItalic.ttf",
+      "sha256": "109ad3b4fff5bfd338d0fbc908e68d601893b97b9b1d8ae698aaab2209f6a618",
+      "license": "SIL OFL 1.1",
+      "license_file": "barlow/OFL.txt"
+    },
+    {
+      "file": "oswald/Oswald-Bold.ttf",
+      "source": "https://fonts.gstatic.com/s/oswald/v57/TK3_WkUHHAIjg75cFRf3bXL8LICs1xZogUE.ttf",
+      "stylesheet": "https://fonts.googleapis.com/css2?family=Oswald%3Aital%2Cwght%400%2C700",
+      "sha256": "a6ee8b91ec269a6f48631ba4ba1a3ab7e5039e5482dda8dc9672ee4620d7bd68",
+      "license": "SIL OFL 1.1",
+      "license_file": "oswald/OFL.txt",
+      "static": true
+    },
+    {
+      "file": "robotocondensed/RobotoCondensed-ExtraBold.ttf",
+      "source": "https://fonts.gstatic.com/s/robotocondensed/v31/ieVo2ZhZI2eCN5jzbjEETS9weq8-_d6T_POl0fRJeyUypfBJ.ttf",
+      "stylesheet": "https://fonts.googleapis.com/css2?family=Roboto+Condensed%3Aital%2Cwght%400%2C800",
+      "sha256": "24b5b8b48c629756289df167dfb7ce83488492ce6705a2f9612b4680d202eaa2",
+      "license": "SIL OFL 1.1",
+      "license_file": "robotocondensed/OFL.txt",
+      "static": true
+    },
+    {
+      "file": "robotocondensed/RobotoCondensed-ExtraBoldItalic.ttf",
+      "source": "https://fonts.gstatic.com/s/robotocondensed/v31/ieVW2ZhZI2eCN5jzbjEETS9weq8-19ehAyvMum7nfDB64ZgN5Xk.ttf",
+      "stylesheet": "https://fonts.googleapis.com/css2?family=Roboto+Condensed%3Aital%2Cwght%401%2C800",
+      "sha256": "6e9a9b89d59b43acfa0ac71925ccd6f38b3d9cc1ace37c03854fa8f6586aa323",
+      "license": "SIL OFL 1.1",
+      "license_file": "robotocondensed/OFL.txt",
+      "static": true
+    },
+    {
+      "file": "montserrat/Montserrat-ExtraBold.ttf",
+      "source": "https://fonts.gstatic.com/s/montserrat/v31/JTUHjIg1_i6t8kCHKm4532VJOt5-QNFgpCvr70w-.ttf",
+      "stylesheet": "https://fonts.googleapis.com/css2?family=Montserrat%3Aital%2Cwght%400%2C800",
+      "sha256": "f0123e28dc0c4cac86559d1ffe587dded6ec57a4819956f56fcf6ad31d696eed",
+      "license": "SIL OFL 1.1",
+      "license_file": "montserrat/OFL.txt",
+      "static": true
+    },
+    {
+      "file": "montserrat/Montserrat-ExtraBoldItalic.ttf",
+      "source": "https://fonts.gstatic.com/s/montserrat/v31/JTUFjIg1_i6t8kCHKm459Wx7xQYXK0vOoz6jqyR6aX8.ttf",
+      "stylesheet": "https://fonts.googleapis.com/css2?family=Montserrat%3Aital%2Cwght%401%2C800",
+      "sha256": "26950a300be25c16196278f7df632147f7c4fce63681d325f63c9c30daaf566b",
+      "license": "SIL OFL 1.1",
+      "license_file": "montserrat/OFL.txt",
+      "static": true
+    },
+    {
+      "file": "teko/Teko-Bold.ttf",
+      "source": "https://fonts.gstatic.com/s/teko/v23/LYjYdG7kmE0gV69VVPPdFl06VN_wHLSy.ttf",
+      "stylesheet": "https://fonts.googleapis.com/css2?family=Teko%3Aital%2Cwght%400%2C700",
+      "sha256": "b5adcbd9aa2acef7da4b764015927b3360af786498766dd639452ad322241212",
+      "license": "SIL OFL 1.1",
+      "license_file": "teko/OFL.txt",
+      "static": true
+    },
+    {
+      "file": "leaguespartan/LeagueSpartan-ExtraBold.ttf",
+      "source": "https://fonts.gstatic.com/s/leaguespartan/v15/kJEnBuEW6A0lliaV_m88ja5Twtx8BWhtkDVmjZvMfoPpBA.ttf",
+      "stylesheet": "https://fonts.googleapis.com/css2?family=League+Spartan%3Aital%2Cwght%400%2C800",
+      "sha256": "8e650de8b151bcb1127423698818d25e1c0ff59fe2f7ef63fcb0c2d0d24f7d51",
+      "license": "SIL OFL 1.1",
+      "license_file": "leaguespartan/OFL.txt",
+      "static": true
+    }
+  ]
+}

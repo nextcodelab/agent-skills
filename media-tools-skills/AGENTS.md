@@ -13,6 +13,7 @@ Use [Social video policy notes](SOCIAL_VIDEO_POLICIES.md) when planning or handi
 Use the discoverable skills directly under `.agents/skills/`:
 
 - Reels/Shorts editing: `shorts-production-local`, `opusclip-local`.
+- For the learned deagzzzshorts video editing style, use `deagzzzshorts-editing-local`.
 - 2D character animation, lip sync, 2.5D scenes, and local soundtrack: `animation-2d-local`.
 - Realistic footage, camera moves and frame interpolation: `cinematic-footage-local`.
 - Designed video and overlays: `hyperframes-local`, `hyperframes-overlays-local`.

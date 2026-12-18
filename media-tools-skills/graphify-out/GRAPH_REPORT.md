@@ -1,11 +1,11 @@
-# Graph Report - media-tools-skills  (2026-12-09)
+# Graph Report - media-tools-skills  (2026-12-15)
 
 ## Corpus Check
-- 126 files · ~57,352 words
+- 129 files · ~58,297 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 132 nodes · 96 edges · 61 communities (4 shown, 57 thin omitted)
+- 135 nodes · 99 edges · 62 communities (5 shown, 57 thin omitted)
 - Extraction: 100% EXTRACTED · 0% INFERRED · 0% AMBIGUOUS
 - Token cost: 0 input · 0 output
 
@@ -14,11 +14,12 @@
 - Tools and related skills
 - Tools and related skills
 - Tools and related skills
-- Tool entry points
+- Tools and related skills
 - Tools and related skills
 - Tool entry points
 - Tool entry points
-- Tool entry points
+- Agent skills
+- Agent skills
 - Agent skills
 - Agent skills
 - Agent skills
@@ -79,60 +80,64 @@
 6. `python-video (tool) — Portable MoviePy` - 4 edges
 7. `animation-2d (tool) — Portable 2D animation tools` - 3 edges
 8. `brief2mp4-local (tool)` - 3 edges
-9. `hyperframes (tool) — HyperFrames, local CLI` - 3 edges
-10. `lyrics-video (tool) — Local lyrics and videoke videos` - 3 edges
+9. `captioning (tool) — Offline transcription tools` - 3 edges
+10. `hyperframes (tool) — HyperFrames, local CLI` - 3 edges
 
 ## Surprising Connections (you probably didn't know these)
 - `contextual-visual-design-local (skill)` --references--> `agent-edit (tool) — Agent editing tools`  [EXTRACTED]
   .agents/skills/contextual-visual-design-local/SKILL.md → tools/agent-edit/README.md
 - `horizontal-blur-reveal-local (skill)` --references--> `agent-edit (tool) — Agent editing tools`  [EXTRACTED]
   .agents/skills/horizontal-blur-reveal-local/SKILL.md → tools/agent-edit/README.md
+- `local-reel-production-system (skill)` --references--> `agent-edit (tool) — Agent editing tools`  [EXTRACTED]
+  .agents/skills/local-reel-production-system/SKILL.md → tools/agent-edit/README.md
 - `mention-overlays-local (skill)` --references--> `agent-edit (tool) — Agent editing tools`  [EXTRACTED]
   .agents/skills/mention-overlays-local/SKILL.md → tools/agent-edit/README.md
 - `podcast-hooks-local (skill)` --references--> `agent-edit (tool) — Agent editing tools`  [EXTRACTED]
   .agents/skills/podcast-hooks-local/SKILL.md → tools/agent-edit/README.md
-- `professional-local-editing (skill)` --references--> `agent-edit (tool) — Agent editing tools`  [EXTRACTED]
-  .agents/skills/professional-local-editing/SKILL.md → tools/agent-edit/README.md
 
 ## Import Cycles
 - None detected.
 
-## Communities (61 total, 57 thin omitted)
+## Communities (62 total, 57 thin omitted)
 
 ### Community 0 - "Tools and related skills"
-Cohesion: 0.10
-Nodes (12): contextual-visual-design-local (skill), editing-videos (skill), ffmpeg-skill (skill), horizontal-blur-reveal-local (skill), local-reel-production-system (skill), mention-overlays-local (skill), podcast-gold-header-local (skill), podcast-hooks-local (skill) (+4 more)
+Cohesion: 0.11
+Nodes (10): contextual-visual-design-local (skill), editing-videos (skill), ffmpeg-skill (skill), horizontal-blur-reveal-local (skill), mention-overlays-local (skill), podcast-gold-header-local (skill), podcast-hooks-local (skill), shorts-production-local (skill) (+2 more)
 
 ### Community 1 - "Tools and related skills"
 Cohesion: 0.16
 Nodes (8): blender-characters-local (skill), motion-graphics-local (skill), narration-local (skill), animation-2d (tool) — Portable 2D animation tools, brief2mp4-local (tool), motion-graphics (tool) — Animated titles and lower thirds, narration (tool) — Offline narration with Kokoro, Piper, Pocket TTS, and Meta Tagalog, python (tool) — Shared toolkit Python
 
 ### Community 2 - "Tools and related skills"
-Cohesion: 0.31
-Nodes (4): professional-local-editing (skill), captioning (tool) — Offline transcription tools, media-lab (tool) — Local Media Lab, opusclip-local (tool) — Agent-run local clipper and caption tools
+Cohesion: 0.15
+Nodes (4): local-reel-production-system (skill), gl-transitions (tool) — Local GL Transitions, python-video (tool) — Portable MoviePy, youtube-downloader (tool) — YouTube video downloader (local)
 
 ### Community 3 - "Tools and related skills"
-Cohesion: 0.33
-Nodes (4): brief2mp4-local (skill), hyperframes-overlays-local (skill), browser (tool) — Portable HyperFrames browser, hyperframes (tool) — HyperFrames, local CLI
+Cohesion: 0.25
+Nodes (6): brief2mp4-local (skill), hyperframes-overlays-local (skill), whisper-original-ratio-clipping (skill), browser (tool) — Portable HyperFrames browser, captioning (tool) — Offline transcription tools, hyperframes (tool) — HyperFrames, local CLI
+
+### Community 4 - "Tools and related skills"
+Cohesion: 0.43
+Nodes (3): professional-local-editing (skill), media-lab (tool) — Local Media Lab, opusclip-local (tool) — Agent-run local clipper and caption tools
 
 ## Knowledge Gaps
-- **60 isolated node(s):** `browser (tool) — Portable HyperFrames browser`, `upstream-blender-skills (tool) — Upstream Blender skills pack`, `youtube-downloader (tool) — YouTube video downloader (local)`, `animation-2d-local (skill)`, `blender-addon-development (skill)` (+55 more)
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 88 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **62 isolated node(s):** `browser (tool) — Portable HyperFrames browser`, `upstream-blender-skills (tool) — Upstream Blender skills pack`, `youtube-downloader (tool) — YouTube video downloader (local)`, `animation-2d-local (skill)`, `blender-addon-development (skill)` (+57 more)
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 89 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
 - **57 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `local-reel-production-system (skill)` connect `Tools and related skills` to `Tools and related skills`, `Tools and related skills`, `Tool entry points`, `Tool entry points`?**
-  _High betweenness centrality (0.138) - this node is a cross-community bridge._
+- **Why does `local-reel-production-system (skill)` connect `Tools and related skills` to `Tools and related skills`, `Tools and related skills`, `Tools and related skills`?**
+  _High betweenness centrality (0.135) - this node is a cross-community bridge._
 - **What connects `browser (tool) — Portable HyperFrames browser`, `upstream-blender-skills (tool) — Upstream Blender skills pack`, `youtube-downloader (tool) — YouTube video downloader (local)` to the rest of the system?**
-  _60 weakly-connected nodes found - possible documentation gaps or missing edges._
+  _62 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `Tools and related skills` be split into smaller, more focused modules?**
-  _Cohesion score 0.09846153846153846 - nodes in this community are weakly interconnected._
-- **Why does `agent-edit (tool) — Agent editing tools` connect `Tools and related skills` to `Tools and related skills`?**
-  _High betweenness centrality (0.119) - this node is a cross-community bridge._
+  _Cohesion score 0.10952380952380952 - nodes in this community are weakly interconnected._
+- **Why does `agent-edit (tool) — Agent editing tools` connect `Tools and related skills` to `Tools and related skills`, `Tools and related skills`?**
+  _High betweenness centrality (0.114) - this node is a cross-community bridge._
 - **Why does `brief2mp4-local (skill)` connect `Tools and related skills` to `Tools and related skills`?**
-  _High betweenness centrality (0.092) - this node is a cross-community bridge._
+  _High betweenness centrality (0.090) - this node is a cross-community bridge._
 ## Paths in this catalog
 
 Paths are relative to the toolkit root.
@@ -200,6 +205,7 @@ This inventory uses directory entries, skill metadata, and explicit references. 
 - **brief2mp4-local** `.agents/skills/brief2mp4-local/SKILL.md`
 - **cinematic-footage-local** `.agents/skills/cinematic-footage-local/SKILL.md`
 - **contextual-visual-design-local** `.agents/skills/contextual-visual-design-local/SKILL.md`
+- **deagzzzshorts-editing-local** `.agents/skills/deagzzzshorts-editing-local/SKILL.md`
 - **editing-videos** `.agents/skills/editing-videos/SKILL.md`
 - **ffmpeg-skill** `.agents/skills/ffmpeg-skill/SKILL.md`
 - **horizontal-blur-reveal-local** `.agents/skills/horizontal-blur-reveal-local/SKILL.md`
@@ -215,6 +221,7 @@ This inventory uses directory entries, skill metadata, and explicit references. 
 - **podcast-hooks-local** `.agents/skills/podcast-hooks-local/SKILL.md`
 - **professional-local-editing** `.agents/skills/professional-local-editing/SKILL.md`
 - **shorts-production-local** `.agents/skills/shorts-production-local/SKILL.md`
+- **smart-vertical-reframing** `.agents/skills/smart-vertical-reframing/SKILL.md`
 - **video-editing-skill** `.agents/skills/video-editing-skill/SKILL.md`
 - **video-shorts** `.agents/skills/video-shorts/SKILL.md`
 - **viral-captions-and-ctas** `.agents/skills/viral-captions-and-ctas/SKILL.md`
@@ -224,6 +231,7 @@ This inventory uses directory entries, skill metadata, and explicit references. 
 - **viral-short-form-ideas** `.agents/skills/viral-short-form-ideas/SKILL.md`
 - **viral-tiktok-content** `.agents/skills/viral-tiktok-content/SKILL.md`
 - **viral-youtube-shorts** `.agents/skills/viral-youtube-shorts/SKILL.md`
+- **whisper-original-ratio-clipping** `.agents/skills/whisper-original-ratio-clipping/SKILL.md`
 - **yt-audit** `.agents/skills/yt-audit/SKILL.md`
 - **yt-chapters** `.agents/skills/yt-chapters/SKILL.md`
 - **yt-edit** `.agents/skills/yt-edit/SKILL.md`

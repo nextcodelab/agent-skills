@@ -100,9 +100,10 @@ def render_ass(chunks: list[list[dict]], ass_path: Path, emphasis: set[str], sty
     primary = style['highlight_color_ass'] if karaoke else style['base_color_ass']
     secondary = style['base_color_ass'] if karaoke else style['highlight_color_ass']
     bold = -1 if style.get('bold', True) else 0
+    italic = -1 if style.get('italic', False) else 0
     style_line = (
         f"Style: Default,{style.get('font_name','Arial')},{int(style.get('font_size',62))},{primary},{secondary},"
-        f"{style.get('outline_color_ass','&H002F2114&')},{style.get('back_color_ass','&H64000000&')},{bold},0,0,0,"
+        f"{style.get('outline_color_ass','&H002F2114&')},{style.get('back_color_ass','&H64000000&')},{bold},{italic},0,0,"
         f"100,100,0,0,1,{int(style.get('outline',5))},{int(style.get('shadow',2))},{int(style.get('alignment',2))},"
         f"{int(style.get('margin_left',72))},{int(style.get('margin_right',72))},{int(style.get('margin_vertical',510))},1"
     )
@@ -186,6 +187,20 @@ def main() -> int:
     transcript_dir=(args.transcript_dir or (ROOT/'industries'/'hip-hop-clipping'/'transcripts'/'ep5')).resolve()
     model_path=(args.model or (MODEL_EN if args.language=='en' else MODEL_MULTI)).resolve()
     style_path=args.style.resolve(); style=load_style(style_path)
+    font_filter=''
+    if style.get('font_file'):
+        import hashlib, shutil
+        font_root=(ROOT/'assets'/'fonts').resolve()
+        font_path=(font_root/style['font_file']).resolve()
+        if not font_path.is_relative_to(font_root) or not font_path.is_file():
+            raise FileNotFoundError(f'Invalid bundled font: {font_path}')
+        font_dir='_caption_fonts/'+hashlib.sha256(style['font_file'].encode()).hexdigest()[:12]
+        # The directory is relative to the FFmpeg working directory.
+        dest_font=transcript_dir/font_dir
+        dest_font.mkdir(parents=True,exist_ok=True)
+        shutil.copy2(font_path,dest_font/font_path.name)
+        font_filter=':fontsdir='+font_dir
+
     for path in (input_dir, output_dir, transcript_dir): path.mkdir(parents=True,exist_ok=True)
     for required in (FFMPEG,WHISPER,model_path):
         if not required.exists(): raise FileNotFoundError(f'Missing bundled tool/model: {required}')
@@ -217,7 +232,7 @@ def main() -> int:
         render_ass(chunks,ass_path,emphasis,style,use_karaoke)
         dest=output_dir/f'{stem}_captioned.mp4'
         ass_arg=ass_path.name
-        run([str(FFMPEG),'-hide_banner','-loglevel','error','-y','-i',str(video),'-vf',f'ass=filename={ass_arg}','-map','0:v:0','-map','0:a?','-c:v','libx264','-preset','veryfast','-crf','18','-pix_fmt','yuv420p','-c:a','copy','-movflags','+faststart',str(dest)],cwd=transcript_dir)
+        run([str(FFMPEG),'-hide_banner','-loglevel','error','-y','-i',str(video),'-vf',f'ass=filename={ass_arg}{font_filter}','-map','0:v:0','-map','0:a?','-c:v','libx264','-preset','veryfast','-crf','18','-pix_fmt','yuv420p','-c:a','copy','-movflags','+faststart',str(dest)],cwd=transcript_dir)
         manifest.append({'input':str(video),'captioned_output':str(dest),'transcript_json':str(json_path),'transcript_txt':str(txt_path),'captions_ass':str(ass_path),'captions_srt':str(srt_path),'word_count':len(words),'language':args.language,'model':str(model_path),'style':style.get('id',style_path.stem),'keyword_highlights':';'.join(sorted(emphasis)),'karaoke_active_word':args.karaoke})
         print(f'Captioned {video.name} -> {dest.name}',flush=True)
     mpath=output_dir/'caption_manifest.csv'
