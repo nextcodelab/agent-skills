@@ -1207,6 +1207,311 @@ video-editors/
 │   │   │   ├── ffmpeg-filter.template
 │   │   │   └── hook-card-template.svg
 │   │   └── README.md
+│   ├── packs/
+│   │   └── peak-society/
+│   │       ├── animated-emojis/
+│   │       │   ├── Angel - by Epicuts.mp4
+│   │       │   ├── Angry Cat - by Epicuts.mp4
+│   │       │   ├── Angry Face - by Epicuts.mp4
+│   │       │   ├── Angry Red Face - by Epicuts.mp4
+│   │       │   ├── Angry Shaking Face - by Epicuts.mp4
+│   │       │   ├── Annoyed Face - by Epicuts.mp4
+│   │       │   ├── Big Grin Closed Eyes - by Epicuts.mp4
+│   │       │   ├── Big Grin Happy - by Epicuts.mp4
+│   │       │   ├── Big Grin Happy Face - by Epicuts.mp4
+│   │       │   ├── Big Grin Star Eyes - by Epicuts.mp4
+│   │       │   ├── Blank Face - by Epicuts.mp4
+│   │       │   ├── Blowing Kisses - by Epicuts.mp4
+│   │       │   ├── Blowing Nose - by Epicuts.mp4
+│   │       │   ├── Can_t Believe - by Epicuts.mp4
+│   │       │   ├── Cat Big Grin - by Epicuts.mp4
+│   │       │   ├── Cat Crying Laughing - by Epicuts.mp4
+│   │       │   ├── Cat Happy Closed Eyes - by Epicuts.mp4
+│   │       │   ├── Cat Heart Eyes - by Epicuts.mp4
+│   │       │   ├── Cat Smooching - by Epicuts.mp4
+│   │       │   ├── Covid Mask - by Epicuts.mp4
+│   │       │   ├── Crying Laughing - by Epicuts.mp4
+│   │       │   ├── Depressed Face - by Epicuts.mp4
+│   │       │   ├── Disbelief Face - by Epicuts(1).mp4
+│   │       │   ├── Disbelief Face - by Epicuts.mp4
+│   │       │   ├── Doubt Face - by Epicuts.mp4
+│   │       │   ├── Drooling Happy Face - by Epicuts.mp4
+│   │       │   ├── Excited Face - by Epicuts.mp4
+│   │       │   ├── Eyes Closed Blushing Face - by Epicuts.mp4
+│   │       │   ├── Female Face Palm - by Epicuts.mp4
+│   │       │   ├── Female Shrugging - by Epicuts.mp4
+│   │       │   ├── Flexing Bicep - by Epicuts.mp4
+│   │       │   ├── Green Sick Face - by Epicuts.mp4
+│   │       │   ├── Hang Loose Hand - by Epicuts.mp4
+│   │       │   ├── Happy Blushing Face - by Epicuts.mp4
+│   │       │   ├── Happy Clown - by Epicuts.mp4
+│   │       │   ├── Hard Laughing Face - by Epicuts.mp4
+│   │       │   ├── Heart Eyes Face - by Epicuts.mp4
+│   │       │   ├── Injured Face - by Epicuts.mp4
+│   │       │   ├── Lying Face - by Epicuts.mp4
+│   │       │   ├── Male Face - by Epicuts.mp4
+│   │       │   ├── Male Shrugging - by Epicuts.mp4
+│   │       │   ├── Mind Blown - by Epicuts.mp4
+│   │       │   ├── Mouth Zipped - by Epicuts.mp4
+│   │       │   ├── Nerd Face - by Epicuts.mp4
+│   │       │   ├── Nervous Face - by Epicuts.mp4
+│   │       │   ├── Purple Evil Face - by Epicuts.mp4
+│   │       │   ├── Purple Mad Face - by Epicuts.mp4
+│   │       │   ├── Resting With Snot - by Epicuts.mp4
+│   │       │   ├── Rolling Eyes Face - by Epicuts.mp4
+│   │       │   └── Unhappy Face - by Epicuts.mp4
+│   │       ├── arrow-icons/
+│   │       │   ├── arrow (1).png
+│   │       │   ├── arrow-right.png
+│   │       │   ├── arrow.png
+│   │       │   ├── curve-down-arrow.png
+│   │       │   ├── right-arrow.png
+│   │       │   └── up-right-arrow.png
+│   │       ├── background-music/
+│   │       │   ├── Blue Yung Kai.mp3
+│   │       │   ├── CHESS TYPE BEAT (Slowed).mp3
+│   │       │   ├── Lenar - MONTAGEM MIAU (Lyrics) (432Hz).mp3
+│   │       │   ├── MONTAGEM RUGADA.mp3
+│   │       │   ├── NO BATIDÃO (SLOWED) - ZXKAI.mp3
+│   │       │   ├── passion.mp3
+│   │       │   ├── PASSO BEM SOLTO (Slowed).mp3
+│   │       │   ├── QKThr.mp3
+│   │       │   └── Rock Your Body.mp3
+│   │       ├── circles/
+│   │       │   ├── Blue Circle.png
+│   │       │   ├── Drawing Circle 1.png
+│   │       │   ├── Drawing Circle.png
+│   │       │   ├── Red Circle.png
+│   │       │   └── Yellow Circle.png
+│   │       ├── glowing-arrows/
+│   │       │   ├── circular spiral arrow.mov
+│   │       │   ├── Half circular arrow.mov
+│   │       │   ├── Hook arrow.mov
+│   │       │   ├── Straight dotted arrow.mov
+│   │       │   ├── twisty arrow.mov
+│   │       │   ├── Yellow Arrow 1.mp4
+│   │       │   ├── Yellow Arrow 2.mp4
+│   │       │   ├── Yellow Arrow 3.mp4
+│   │       │   ├── Yellow Arrow 4.mp4
+│   │       │   ├── Yellow Arrow 5.mp4
+│   │       │   ├── Yellow Arrow 6.mp4
+│   │       │   └── Yellow Arrow 7.mp4
+│   │       ├── glowing-icons/
+│   │       │   ├── PART 1/
+│   │       │   │   ├── 1698988096712.png
+│   │       │   │   ├── 1698990637652.png
+│   │       │   │   ├── 1698990721927.png
+│   │       │   │   ├── 1698990767307.png
+│   │       │   │   ├── 1698990787233.png
+│   │       │   │   ├── 1698990831909.png
+│   │       │   │   ├── 1698990851978.png
+│   │       │   │   ├── 1698990867569.png
+│   │       │   │   ├── 1698990897451.png
+│   │       │   │   ├── 1698990936124.png
+│   │       │   │   ├── 1698990955397.png
+│   │       │   │   ├── 1698990975385.png
+│   │       │   │   ├── 1698991004690.png
+│   │       │   │   ├── 1699011932562.png
+│   │       │   │   ├── 1699011958575.png
+│   │       │   │   ├── 1699011976387.png
+│   │       │   │   ├── 1699012168698.png
+│   │       │   │   ├── 1699012189335.png
+│   │       │   │   ├── 1699012209962.png
+│   │       │   │   ├── 1699012233115.png
+│   │       │   │   ├── 1699012257131.png
+│   │       │   │   ├── 1699012281852.png
+│   │       │   │   ├── 1699012329851.png
+│   │       │   │   ├── 1699012350278.png
+│   │       │   │   ├── 1699012380061.png
+│   │       │   │   ├── 1699012402288.png
+│   │       │   │   ├── 1699012426572.png
+│   │       │   │   └── 1699012453368.png
+│   │       │   └── PART 2/
+│   │       │       ├── lv_0_20231206090608.mp4
+│   │       │       ├── lv_0_20231208142521.mp4
+│   │       │       ├── lv_0_20231208192318.mp4
+│   │       │       ├── lv_0_20231209174700.mp4
+│   │       │       ├── lv_0_20231211083244.mp4
+│   │       │       ├── lv_0_20231213194955.mp4
+│   │       │       ├── lv_0_20231213195059.mp4
+│   │       │       ├── lv_0_20231213202046.mp4
+│   │       │       ├── lv_0_20231213202128.mp4
+│   │       │       ├── lv_0_20231218092233.mp4
+│   │       │       ├── lv_0_20231218114311.mp4
+│   │       │       ├── lv_0_20231222082422.mp4
+│   │       │       ├── lv_0_20240101111832.mp4
+│   │       │       ├── lv_0_20240104113341.mp4
+│   │       │       ├── lv_0_20240104113406.mp4
+│   │       │       ├── lv_0_20240108185428.mp4
+│   │       │       ├── lv_0_20240110124451.mp4
+│   │       │       ├── lv_0_20240113191916.mp4
+│   │       │       ├── lv_0_20240113201508.mp4
+│   │       │       ├── lv_0_20240124094239.mp4
+│   │       │       ├── lv_0_20240125205039.mp4
+│   │       │       ├── lv_0_20240125205108.mp4
+│   │       │       ├── lv_0_20240126144843.mp4
+│   │       │       ├── lv_0_20240204173446.mp4
+│   │       │       ├── lv_0_20240204173527.mp4
+│   │       │       ├── lv_0_20240207090529.mp4
+│   │       │       ├── lv_0_20240207090617.mp4
+│   │       │       ├── lv_0_20240207090708.mp4
+│   │       │       ├── lv_0_20240207090812.mp4
+│   │       │       ├── lv_0_20240207090907.mp4
+│   │       │       ├── lv_0_20240207090957.mp4
+│   │       │       └── lv_0_20240207093015.mp4
+│   │       ├── sound-effects/
+│   │       │   ├── 000000000000000000 ooo maga.mp3
+│   │       │   ├── 1-108.mp3
+│   │       │   ├── 6-thousand.mp3
+│   │       │   ├── Acumalaka  sound effect.mp3
+│   │       │   ├── Akhh.mp3
+│   │       │   ├── alert.mp3
+│   │       │   ├── all-my-fellaz.mp3
+│   │       │   ├── among_us_trap_remix_bass_boosted_leonz_8455886905626474145-mp3cut.mp3
+│   │       │   ├── angels-singing.mp3
+│   │       │   ├── Anime Wow.mp3
+│   │       │   ├── Anime_WOW_-_Sound_Effect_HD_(getmp3.pro).mp3
+│   │       │   ├── ara-ara_-sound-effect_cq0SlXI.mp3
+│   │       │   ├── aw-hell-nah-man.mp3
+│   │       │   ├── Awkward Moment.mp3
+│   │       │   ├── Awkward.mp3
+│   │       │   ├── bad-to-the-bone-meme (1).mp3
+│   │       │   ├── bad-to-the-bone-meme.mp3
+│   │       │   ├── basicbeam_fire.mp3
+│   │       │   ├── Bell ding.mp3
+│   │       │   ├── bernyanyi-bernyayi-original.mp3
+│   │       │   ├── bo-womp.mp3
+│   │       │   ├── Bonk - Sound Effect (HD) (320 kbps).mp3
+│   │       │   ├── Boy what the hell boy talking Tom meme.mp3
+│   │       │   ├── brain-aneurysm.mp3
+│   │       │   ├── Bruh - Sound Effect (HD) (320 kbps).mp3
+│   │       │   ├── buy_1.mp3
+│   │       │   ├── Camera Shutter (1).mp3
+│   │       │   ├── Camera Shutter.mp3
+│   │       │   ├── candyland-cat-meme (1).mp3
+│   │       │   ├── candyland-cat-meme.mp3
+│   │       │   ├── Cash register.mp3
+│   │       │   ├── cave1_gqB8CwT.mp3
+│   │       │   ├── ceeday-huh-sound-effect.mp3
+│   │       │   ├── chinese-rap-song.mp3
+│   │       │   ├── chuaks.mp3
+│   │       │   ├── Correct.mp3
+│   │       │   ├── crack_the_whip.mp3
+│   │       │   ├── deja-vu.mp3
+│   │       │   ├── Discord Join.mp3
+│   │       │   ├── Discord notification.mp3
+│   │       │   ├── Distortion.mp3
+│   │       │   ├── don-onepiece.mp3
+│   │       │   ├── dragon_ball_z_tele.mp3
+│   │       │   ├── dream-sound.mp3
+│   │       │   ├── eagle-rahhh.mp3
+│   │       │   ├── emotional-damage-meme.mp3
+│   │       │   ├── enemy-introduction-one-piece.mp3
+│   │       │   ├── espada-som.mp3
+│   │       │   ├── exploding-toilet-meme-funny.mp3
+│   │       │   ├── Fahh.mp3
+│   │       │   ├── fart-with-reverb.mp3
+│   │       │   ├── flashback-one-piece.mp3
+│   │       │   ├── gah dayum Extended sound.mp3
+│   │       │   ├── gta-san-andreas-abertura-oficial.mp3
+│   │       │   ├── hd-epic-sax-gandalf-10-sec_f1uqKhm.mp3
+│   │       │   ├── he walk.mp3
+│   │       │   ├── helicopter-meme.mp3
+│   │       │   ├── hitmarker_2.mp3
+│   │       │   ├── hiyakkk.mp3
+│   │       │   ├── honkai-herta-hudurin-kuru-kuru.mp3
+│   │       │   ├── Huh sound effect.mp3
+│   │       │   ├── Hyper Distorted Illuminati Confirmed - MLG Sound Effect (HD) (320 kbps).mp3
+│   │       │   ├── japan-oppai-sound.mp3
+│   │       │   ├── katon.mp3
+│   │       │   ├── Kentut Fart.mp3
+│   │       │   ├── kerja-bagus-ff.mp3
+│   │       │   ├── Kids Cheering - Gaming Sound Effect (HD) (320 kbps).mp3
+│   │       │   ├── kobo-chamber-kontol.mp3
+│   │       │   ├── KSI YES YES YES YES YES MEME Download Free for Edit.mp3
+│   │       │   ├── laughter-short.mp3
+│   │       │   ├── magic-fairy.mp3
+│   │       │   ├── Mail Naik Sepeda - Sound Effect Upin & Ipin (192).mp3
+│   │       │   ├── maju3.mp3
+│   │       │   ├── Mario Coin Sound - Sound Effect (HD).mp3
+│   │       │   ├── Mario sound effect (1).mp3
+│   │       │   ├── memeOH MY GOD.mp3
+│   │       │   ├── Minecraft Door (Open and Close) - Sound Effect (HD).mp3
+│   │       │   ├── Minecraft Eating - Sound Effect (HD) (320 kbps).mp3
+│   │       │   ├── Minecraft Fall Damage (Crack) - Sound Effect (HD) (320 kbps).mp3
+│   │       │   ├── minecraft_click.mp3
+│   │       │   ├── mongraal-shing-shing-sound-for-twitch.mp3
+│   │       │   ├── mouse click.mp3
+│   │       │   ├── munch-sound-effect.mp3
+│   │       │   ├── music2.mp3
+│   │       │   ├── naruto-sad-music-instant.mp3
+│   │       │   ├── Nope (Construction Worker TF2) - Gaming Sound Effect (HD) (320 kbps).mp3
+│   │       │   ├── Notifikasi iphone.mp3
+│   │       │   ├── nuke-bomb.mp3
+│   │       │   ├── o-bom-o-mal-e-o-feio-velho-oeste-desafio-dont-talk-duelo-desafio-armas.mp3
+│   │       │   ├── oh-shit_4.mp3
+│   │       │   ├── one-piece-angry.mp3
+│   │       │   ├── one-piece-brooks-laugh-15-minutes.mp3
+│   │       │   ├── one-piece-gulp.mp3
+│   │       │   ├── one-piece-ost-cornered-raid-host.mp3
+│   │       │   ├── one_piece_ringtone_free_ringtones_for_cell_phones.mp3
+│   │       │   ├── optimum-prides.mp3
+│   │       │   ├── Outro PUmpme KICK.mp3
+│   │       │   ├── poco-x3-phone.mp3
+│   │       │   ├── Punch - Gaming Sound Effect (HD) (320 kbps).mp3
+│   │       │   ├── punch-gaming-sound-effect-hd_RzlG1GE.mp3
+│   │       │   ├── raul_drTKdMV.mp3
+│   │       │   ├── ringtone-warkop-dki.mp3
+│   │       │   ├── rizz-sound-effect.mp3
+│   │       │   ├── rizz-sounds.mp3
+│   │       │   ├── samsung-estourado.mp3
+│   │       │   ├── samsung-spaceline-notification.mp3
+│   │       │   ├── SFX - Riser Metallic (Transition).mp3
+│   │       │   ├── SHEESH SOUND EFFECT.mp3
+│   │       │   ├── shocked-sound-effect.mp3
+│   │       │   ├── sigma.mp3
+│   │       │   ├── siren.mp3
+│   │       │   ├── slot-machine-jackpot-sound-effect.mp3
+│   │       │   ├── snore-mimimimimimi.mp3
+│   │       │   ├── sonic-spring.mp3
+│   │       │   ├── spiderman-meme-song.mp3
+│   │       │   ├── Spongebob sad face sound effect.mp3
+│   │       │   ├── spongebob-disappointed-sound-effect.mp3
+│   │       │   ├── spongebob-sad-song.mp3
+│   │       │   ├── sukunas-ryoiki-tenkai.mp3
+│   │       │   ├── Switch click .MP3
+│   │       │   ├── Taco Bell  Sound Effect Free No Copyright Sounds.mp3
+│   │       │   ├── Taco Bell.mp3
+│   │       │   ├── talking-bennnn-noo.mp3
+│   │       │   ├── tf2-bonk.mp3
+│   │       │   ├── throwing-sound-effect-davemadson.mp3
+│   │       │   ├── tmpq7mpzzl9 (1).mp3
+│   │       │   ├── tmpq7mpzzl9.mp3
+│   │       │   ├── transponder_snail.mp3
+│   │       │   ├── uh.mp3
+│   │       │   ├── untitled_bmEjZi2.mp3
+│   │       │   ├── Valorant Loading Screen.mp3
+│   │       │   ├── valorant-theme-extended-mp3cut_TE5PFlz.mp3
+│   │       │   ├── videoplayback_y6EZG5Z.mp3
+│   │       │   ├── Vine Boom.mp3
+│   │       │   ├── voando-em-velocidade-one-piece.mp3
+│   │       │   ├── wait-wait-wait-what-the-hell-legend-sound.mp3
+│   │       │   ├── Warning Siren meme.mp3
+│   │       │   ├── water-droplet-drip.mp3
+│   │       │   ├── Wet_Fart_Meme_-_Sound_Effect_HD_(getmp3.pro).mp3
+│   │       │   ├── What a dog doing Original meme Sound Effect MEME.mp3
+│   │       │   ├── what-bottom-text-meme-sanctuary-guardian-sound-effect-hd_tdDIUTg.mp3
+│   │       │   ├── what-the-hellllllllllll.mp3
+│   │       │   ├── white-tees-rizz.mp3
+│   │       │   ├── whoosh (1).mp3
+│   │       │   ├── whoosh.mp3
+│   │       │   ├── wtf-sound_AUXiDNl.mp3
+│   │       │   ├── Yessir Sound Effect HD.mp3
+│   │       │   ├── Yoshi_Mlem_-_Sound_Effect_HD_(getmp3.pro).mp3
+│   │       │   ├── yowai-mo.mp3
+│   │       │   └── zoom sound effect.mp3
+│   │       ├── catalog.json
+│   │       └── README.md
 │   ├── sound-effects/
 │   │   ├── shorts-reactions/
 │   │   │   ├── air-swipe-long.wav
@@ -11576,8 +11881,10 @@ video-editors/
 │   ├── media-lab/
 │   │   ├── scripts/
 │   │   │   ├── media_workbench.py
+│   │   │   ├── peak_asset_pack.py
 │   │   │   └── synth_sfx.py
 │   │   ├── media-lab.cmd
+│   │   ├── peak-assets.cmd
 │   │   ├── README.md
 │   │   └── synth-sfx.cmd
 │   ├── mediainfo/

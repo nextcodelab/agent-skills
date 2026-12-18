@@ -27,3 +27,5 @@ Reserve brief color washes, motion blur or punch-ins for a meaningful change. Ch
 - [Sound cues](../../../assets/sound-effects/README.md) and [catalog](../../../assets/sound-effects/catalog.json) provide varied sweeps, taps, impacts, pops and chimes. Match cues to motion and reactions. Avoid repeating the same sweep on every cut.
 - [Shorts stickers](../../../assets/stickers/shorts-motion/catalog.json) provide transparent PNG and editable SVG arrows, attempt labels and reaction graphics. Use them only where the scene supports the label.
 - [Font library](../../../assets/fonts/README.md) and [caption presets](../../../assets/captions/styles/catalog.json) provide condensed and bold faces with colored word highlights. Preview the fonts and select a `shorts-*.json` style for local caption rendering.
+
+- [Peak Society pack](../../../assets/packs/peak-society/README.md) adds local reaction sounds, animated emoji, arrows and icons. Search with `tools/media-lab/peak-assets.cmd find`. Check the catalog rights status before using assets in client work.

@@ -60,3 +60,7 @@ For a known 1.2-second example, pad the last frame so the filter has enough fram
 ```
 
 Set `-t` to the actual source shot duration and verify the rendered frame count.
+
+## Peak Society assets
+
+Use [the pack catalog](../../assets/packs/peak-society/README.md) and `peak-assets.cmd` to find and verify local sound effects, music and overlays. Personal-use fonts are excluded. Check rights for the intended use before distribution.

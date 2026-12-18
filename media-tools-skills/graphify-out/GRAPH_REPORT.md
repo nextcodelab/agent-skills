@@ -1,11 +1,11 @@
-# Graph Report - media-tools-skills  (2026-12-15)
+# Graph Report - media-tools-skills  (2026-12-18)
 
 ## Corpus Check
-- 129 files · ~58,297 words
+- 130 files · ~58,439 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 135 nodes · 99 edges · 62 communities (5 shown, 57 thin omitted)
+- 136 nodes · 101 edges · 62 communities (5 shown, 57 thin omitted)
 - Extraction: 100% EXTRACTED · 0% INFERRED · 0% AMBIGUOUS
 - Token cost: 0 input · 0 output
 
@@ -15,10 +15,10 @@
 - Tools and related skills
 - Tools and related skills
 - Tools and related skills
+- Tool entry points
 - Tools and related skills
 - Tool entry points
 - Tool entry points
-- Agent skills
 - Agent skills
 - Agent skills
 - Agent skills
@@ -75,7 +75,7 @@
 1. `agent-edit (tool) — Agent editing tools` - 22 edges
 2. `local-reel-production-system (skill)` - 12 edges
 3. `professional-local-editing (skill)` - 9 edges
-4. `media-lab (tool) — Local Media Lab` - 5 edges
+4. `media-lab (tool) — Local Media Lab` - 6 edges
 5. `narration (tool) — Offline narration with Kokoro, Piper, Pocket TTS, and Meta Tagalog` - 5 edges
 6. `python-video (tool) — Portable MoviePy` - 4 edges
 7. `animation-2d (tool) — Portable 2D animation tools` - 3 edges
@@ -109,16 +109,16 @@ Cohesion: 0.16
 Nodes (8): blender-characters-local (skill), motion-graphics-local (skill), narration-local (skill), animation-2d (tool) — Portable 2D animation tools, brief2mp4-local (tool), motion-graphics (tool) — Animated titles and lower thirds, narration (tool) — Offline narration with Kokoro, Piper, Pocket TTS, and Meta Tagalog, python (tool) — Shared toolkit Python
 
 ### Community 2 - "Tools and related skills"
-Cohesion: 0.15
-Nodes (4): local-reel-production-system (skill), gl-transitions (tool) — Local GL Transitions, python-video (tool) — Portable MoviePy, youtube-downloader (tool) — YouTube video downloader (local)
+Cohesion: 0.31
+Nodes (4): deagzzzshorts-editing-local (skill), professional-local-editing (skill), media-lab (tool) — Local Media Lab, opusclip-local (tool) — Agent-run local clipper and caption tools
 
 ### Community 3 - "Tools and related skills"
 Cohesion: 0.25
 Nodes (6): brief2mp4-local (skill), hyperframes-overlays-local (skill), whisper-original-ratio-clipping (skill), browser (tool) — Portable HyperFrames browser, captioning (tool) — Offline transcription tools, hyperframes (tool) — HyperFrames, local CLI
 
 ### Community 4 - "Tools and related skills"
-Cohesion: 0.43
-Nodes (3): professional-local-editing (skill), media-lab (tool) — Local Media Lab, opusclip-local (tool) — Agent-run local clipper and caption tools
+Cohesion: 0.25
+Nodes (3): local-reel-production-system (skill), gl-transitions (tool) — Local GL Transitions, youtube-downloader (tool) — YouTube video downloader (local)
 
 ## Knowledge Gaps
 - **62 isolated node(s):** `browser (tool) — Portable HyperFrames browser`, `upstream-blender-skills (tool) — Upstream Blender skills pack`, `youtube-downloader (tool) — YouTube video downloader (local)`, `animation-2d-local (skill)`, `blender-addon-development (skill)` (+57 more)
@@ -128,16 +128,16 @@ Nodes (3): professional-local-editing (skill), media-lab (tool) — Local Media 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `local-reel-production-system (skill)` connect `Tools and related skills` to `Tools and related skills`, `Tools and related skills`, `Tools and related skills`?**
-  _High betweenness centrality (0.135) - this node is a cross-community bridge._
+- **Why does `local-reel-production-system (skill)` connect `Tools and related skills` to `Tools and related skills`, `Tools and related skills`, `Tools and related skills`, `Tool entry points`?**
+  _High betweenness centrality (0.139) - this node is a cross-community bridge._
 - **What connects `browser (tool) — Portable HyperFrames browser`, `upstream-blender-skills (tool) — Upstream Blender skills pack`, `youtube-downloader (tool) — YouTube video downloader (local)` to the rest of the system?**
   _62 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `Tools and related skills` be split into smaller, more focused modules?**
   _Cohesion score 0.10952380952380952 - nodes in this community are weakly interconnected._
 - **Why does `agent-edit (tool) — Agent editing tools` connect `Tools and related skills` to `Tools and related skills`, `Tools and related skills`?**
-  _High betweenness centrality (0.114) - this node is a cross-community bridge._
+  _High betweenness centrality (0.117) - this node is a cross-community bridge._
 - **Why does `brief2mp4-local (skill)` connect `Tools and related skills` to `Tools and related skills`?**
-  _High betweenness centrality (0.090) - this node is a cross-community bridge._
+  _High betweenness centrality (0.092) - this node is a cross-community bridge._
 ## Paths in this catalog
 
 Paths are relative to the toolkit root.
