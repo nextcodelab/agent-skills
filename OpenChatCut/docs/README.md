@@ -6,6 +6,7 @@ Documentation for **people** and **AI coding/editing agents**. This documentatio
 
 - [Capabilities and implementation status](CAPABILITIES.md) — what you can edit, what exists, and what still needs verification.
 - [Manual editing guide](MANUAL_EDITING.md) — text, timeline, preview and touch interactions.
+- [Localization policy](LOCALIZATION.md) — English-first UI and future translations.
 - [AI agent guide](AGENT_EDITING.md) — Codex, Claude Code, MCP editing, progress and safe operations.
 
 ## Documentation rules
