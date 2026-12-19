@@ -2,7 +2,7 @@ import { memo, useEffect, useRef, useState, type CSSProperties, type RefObject }
 import { Player, type CallbackListener, type PlayerRef } from '@remotion/player';
 import { theme } from '../theme';
 import { TimelineComposition } from '../editor/TimelineComposition';
-import { timelineDuration, type TimelineState } from '../editor/types';
+import { timelineDuration, type ClipTransform, type TimelineItem, type TimelineState } from '../editor/types';
 import { canvasRegionRef, emitSelectionRef, regionFromDrag, useSelectionRefMode } from '../agent/selection-refs';
 import { CaptionPreviewEditor } from '../captions/CaptionPreviewEditor';
 import type { CaptionsData } from '../captions/types';
@@ -18,9 +18,10 @@ interface PreviewPanelProps {
   /** 画布字幕直编(选中框+浮动工具条)。未传(如提案预览态)则只读。 */
   onUpdateCaptions?: (patch: Partial<CaptionsData>) => void;
   onSeedChat?: (text: string) => void;
+  onTransformItem?: (id: string, patch: ClipTransform) => void;
 }
 
-export const PreviewPanel = memo(function PreviewPanel({ state, playerRef, onImport, onUpdateCaptions, onSeedChat }: PreviewPanelProps) {
+export const PreviewPanel = memo(function PreviewPanel({ state, playerRef, onImport, onUpdateCaptions, onSeedChat, onTransformItem }: PreviewPanelProps) {
   const t = useT();
   const duration = timelineDuration(state);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -112,6 +113,9 @@ export const PreviewPanel = memo(function PreviewPanel({ state, playerRef, onImp
               loop
             />
             {showSafe && <SafeZoneOverlay />}
+            {!pickMode && !fullscreen && onTransformItem && state.items.filter(item => item.id === state.selectedId && ['video','image','text','solid'].includes(item.kind)).map(item => (
+              <TouchTransformOverlay key={item.id} item={item} state={state} playerRef={playerRef} onCommit={onTransformItem} />
+            ))}
             {pickMode && <RegionPickOverlay state={state} playerRef={playerRef} />}
             {!pickMode && !fullscreen && onUpdateCaptions && (
               <CaptionPreviewEditor state={state} playerRef={playerRef} onUpdateCaptions={onUpdateCaptions} onSeedChat={onSeedChat} />
@@ -198,4 +202,77 @@ function SafeZoneOverlay() {
       <div style={{ ...line, top: '50%', left: '46%', height: 1, width: '8%' }} />
     </div>
   );
+}
+
+/** Surface/tablet gestures edit the selected visual clip, not the Player viewport.
+ * Pointer Events also support pen and mouse. Commit once per gesture for undo.
+ * This overlay is disabled while the region picker or fullscreen is active. */
+function TouchTransformOverlay({item,state,playerRef,onCommit}:{
+  item:TimelineItem; state:TimelineState; playerRef:RefObject<PlayerRef|null>;
+  onCommit:(id:string,patch:ClipTransform)=>void;
+}) {
+  const pointers=useRef(new Map<number,{x:number;y:number}>());
+  const baseline=useRef<{centerX:number;centerY:number;distance:number;angle:number;transform:Required<ClipTransform>}|null>(null);
+  const draft=useRef<Required<ClipTransform>>({x:0,y:0,scale:1,rotation:0});
+  const [live,setLive]=useState<Required<ClipTransform>|null>(null);
+  const base:Required<ClipTransform>={x:item.transform?.x??0,y:item.transform?.y??0,scale:item.transform?.scale??1,rotation:item.transform?.rotation??0};
+  const active=()=>{
+    const frame=playerRef.current?.getCurrentFrame()??0;
+    return frame>=item.startFrame&&frame<item.startFrame+item.durationInFrames&&!state.tracks?.[item.track]?.locked;
+  };
+  const metrics=(node:HTMLElement)=>{
+    const rect=node.getBoundingClientRect();
+    const pts=[...pointers.current.values()];
+    const a=pts[0],b=pts[1];
+    const centerX=b?(a.x+b.x)/2:a.x;
+    const centerY=b?(a.y+b.y)/2:a.y;
+    return {centerX,centerY,distance:b?Math.hypot(b.x-a.x,b.y-a.y):0,
+      angle:b?Math.atan2(b.y-a.y,b.x-a.x):0,width:rect.width,height:rect.height};
+  };
+  const restart=(node:HTMLElement)=>{
+    if(!pointers.current.size){baseline.current=null;return;}
+    const m=metrics(node);
+    baseline.current={...m,transform:{...draft.current}};
+  };
+  return <div aria-label="Drag, pinch or rotate selected clip" title="Drag to move; pinch to scale; twist to rotate"
+    style={{position:'absolute',inset:0,zIndex:3,touchAction:'none',cursor:'move',
+      border:'1px solid rgba(80,220,200,.7)',boxSizing:'border-box'}}
+    onPointerDown={e=>{
+      if(!active()||(e.pointerType==='mouse'&&e.button!==0))return;
+      e.preventDefault();e.currentTarget.setPointerCapture(e.pointerId);
+      if(!pointers.current.size){draft.current={...base};setLive({...base});}
+      pointers.current.set(e.pointerId,{x:e.clientX,y:e.clientY});
+      restart(e.currentTarget);
+    }}
+    onPointerMove={e=>{
+      if(!pointers.current.has(e.pointerId)||!baseline.current)return;
+      pointers.current.set(e.pointerId,{x:e.clientX,y:e.clientY});
+      const m=metrics(e.currentTarget),b=baseline.current;
+      const t=b.transform;
+      const next={x:Math.max(-100,Math.min(100,t.x+(m.centerX-b.centerX)/m.width*100)),
+        y:Math.max(-100,Math.min(100,t.y+(m.centerY-b.centerY)/m.height*100)),
+        scale:Math.max(.05,Math.min(20,t.scale*(b.distance>0&&m.distance>0?m.distance/b.distance:1))),
+        rotation:t.rotation+(b.distance>0&&m.distance>0?(m.angle-b.angle)*180/Math.PI:0)};
+      draft.current=next;setLive(next);
+    }}
+    onPointerUp={e=>{
+      if(!pointers.current.has(e.pointerId))return;
+      pointers.current.delete(e.pointerId);
+      if(!pointers.current.size){
+        const t=draft.current;
+        if(t.x!==base.x||t.y!==base.y||t.scale!==base.scale||t.rotation!==base.rotation)
+          onCommit(item.id,t);
+        baseline.current=null;setLive(null);
+      }else restart(e.currentTarget);
+    }}
+    onPointerCancel={e=>{
+      pointers.current.delete(e.pointerId);
+      if(!pointers.current.size){baseline.current=null;setLive(null);}
+      else restart(e.currentTarget);
+    }}>
+    {live&&<span style={{position:'absolute',bottom:5,left:5,pointerEvents:'none',background:'#152024dc',
+      color:'#fff',fontSize:11,padding:'3px 6px',borderRadius:4}}>
+      {Math.round(live.scale*100)}% · {Math.round(live.rotation)}°
+    </span>}
+  </div>;
 }
