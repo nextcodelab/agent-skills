@@ -420,6 +420,8 @@ export default function Editor({ initial, project, onHome, onRename }: EditorPro
       <div style={{ gridColumn: 5, gridRow: 2, display: 'flex', flexDirection: 'column', minHeight: 0, minWidth: 0, overflow: 'hidden' }}>
         <PreviewPanel state={previewState ?? state} playerRef={playerRef} onImport={importToCanvas}
           onTransformItem={previewState ? undefined : (id, patch) => commands.setItemTransform(id, patch)}
+          onAddText={previewState ? undefined : () => commands.addTextClip({ startFrame: Math.round(playerRef.current?.getCurrentFrame() ?? 0), durationInFrames: state.fps * 3 })}
+          onEditText={previewState ? undefined : (id, text) => commands.updateItemProps(id, { text })}
           onUpdateCaptions={previewState ? undefined : commands.updateCaptions}
           onSeedChat={(text) => setChatSeed({ text, nonce: Date.now() })} />
         {selectedItem && (
