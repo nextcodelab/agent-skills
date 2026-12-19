@@ -21,6 +21,7 @@
   <a href="#product-tour">Product Tour</a> ·
   <a href="#quick-start">Quick Start</a> ·
   <a href="#using-openchatcut-with-codex--claude-code">Agent / MCP</a> ·
+  <a href="docs/README.md">Documentation</a> ·
   <a href="#contributing">Contributing</a>
 </p>
 
