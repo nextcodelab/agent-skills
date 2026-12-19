@@ -39,6 +39,9 @@ import { ShortcutsDialog } from './shortcuts/ShortcutsDialog';
 import { AppToastHost } from './ui/AppToastHost';
 import { showAppToast } from './ui/appToast';
 import { useExternalAgentBridge } from './agent/useExternalAgentBridge';
+import { animationPresetActions } from './editor/animationPresets';
+import { stickerProps } from './editor/stickers';
+import { AgentActivityFooter } from './components/AgentActivityFooter';
 import { isolateVoiceOnSrc, strengthFromAudioFxId } from './audio/isolateVoice';
 import { analyzeClipLoudness, gainForTarget } from './audio/loudness';
 import { LocalTranscriptionStatus } from './transcript/LocalTranscriptionStatus';
@@ -439,6 +442,7 @@ export default function Editor({ initial, project, onHome, onRename }: EditorPro
             commands.batch(actions, 'Transform clip');
           }}
           onAddText={previewState ? undefined : () => commands.addTextClip({ startFrame: Math.round(playerRef.current?.getCurrentFrame() ?? 0), durationInFrames: state.fps * 3 })}
+          onAddSticker={previewState ? undefined : name => commands.addTextClip({startFrame:Math.round(playerRef.current?.getCurrentFrame()??0),durationInFrames:state.fps*3,props:stickerProps(name)})}
           onEditText={previewState ? undefined : (id, text) => commands.updateItemProps(id, { text })}
           onUpdateCaptions={previewState ? undefined : commands.updateCaptions}
           onSeedChat={(text) => setChatSeed({ text, nonce: Date.now() })} />
@@ -452,6 +456,12 @@ export default function Editor({ initial, project, onHome, onRename }: EditorPro
             onItemFadeChange={(fade) => state.selectedId && commands.setItemFade(state.selectedId, fade)}
             onItemTransformChange={(patch) => state.selectedId && commands.setItemTransform(state.selectedId, patch)}
             onItemFiltersChange={(patch) => state.selectedId && commands.setItemFilters(state.selectedId, patch)}
+            onAnimationPreset={(preset, frames, replace) => {
+              const item=state.items.find(it=>it.id===state.selectedId);
+              if(!item||state.tracks?.[item.track]?.locked)return false;
+              const actions=animationPresetActions(item,preset,frames,replace);if(!actions)return false;
+              commands.batch(actions,'Apply animation preset');return true;
+            }}
             onItemZoomChange={(patch) => state.selectedId && commands.setItemZoom(state.selectedId, patch)}
             onItemEffectsChange={(effects) => state.selectedId && commands.setItemEffects(state.selectedId, effects)}
             onItemSpeedChange={(rate) => state.selectedId && commands.setItemSpeed(state.selectedId, rate)}
@@ -525,7 +535,7 @@ export default function Editor({ initial, project, onHome, onRename }: EditorPro
       </div>
       <footer style={{gridColumn:"1 / -1",gridRow:5,display:"flex",alignItems:"center",gap:10,padding:"0 12px",background:"#151c22",borderTop:"1px solid #303941",fontSize:11,color:"#b7c6d0",overflow:"hidden"}}>
         <span style={{color:"#62e3ca",fontSize:15}}>✦</span>
-        <div id="cc-status-host" role="status" style={{flex:1,minWidth:0,position:"relative",height:22,lineHeight:"22px"}}><span>Ready</span></div>
+        <AgentActivityFooter projectId={project.id} />
         <LocalTranscriptionStatus />
         <span>{state.captions?.enabled?"CC on · ":""}{state.fps} fps · {state.width} × {state.height}</span>
       </footer>

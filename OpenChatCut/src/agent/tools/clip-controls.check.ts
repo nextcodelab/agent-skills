@@ -7,9 +7,12 @@ const clip: TimelineItem = { id: 'clip', name: 'Clip', kind: 'video', track: 'v'
 let locked = false;
 const calls: unknown[] = [];
 const ctx = {
-  getState: () => ({ items: [clip], tracks: { v: { kind: 'video', locked } }, trackOrder: ['v'] }),
+  getState: () => ({ fps:30, items: [clip], tracks: { v: { kind: 'video', locked } }, trackOrder: ['v'] }),
   commands: {
     batch: (actions: unknown) => calls.push(actions),
+    setItemFilters: (...args: unknown[]) => calls.push(args),
+    setItemEffects: (...args: unknown[]) => calls.push(args),
+    setItemSpeed: (...args: unknown[]) => calls.push(args),
     setItemTransform: (...args: unknown[]) => calls.push(args),
     addTextClip: (args: unknown) => { calls.push(args); return 'new-text'; },
   },
@@ -29,3 +32,16 @@ locked = false;
 assert.equal(run('add_text_clip', { text: 'Title', startFrame: 0, durationInFrames: 30, entrance: 'slide' }).itemId, 'new-text');
 assert.equal(calls.length, 2);
 console.log('clip control checks passed');
+
+assert.equal(run('set_clip_appearance',{itemId:'clip',appearance:{crop:{left:15,right:10},mask:{shape:'ellipse'},blendMode:'screen',flipX:true}}).ok,true);
+assert.ok(run('set_clip_appearance',{itemId:'clip',appearance:{crop:{left:70,right:40}}}).error);
+assert.ok(run('set_clip_appearance',{itemId:'clip',appearance:{opacity:2}}).error);
+assert.equal(run('apply_clip_animation',{itemId:'clip',preset:'pulse',durationFrames:6}).ok,true);
+assert.equal(run('set_chroma_key',{itemId:'clip',enabled:true,color:'#00ff00'}).ok,true);
+assert.ok(run('set_chroma_key',{itemId:'clip',enabled:true,similarity:2}).error);
+assert.equal(run('set_clip_speed',{itemId:'clip',rate:2}).durationInFrames,15);
+assert.ok(run('set_clip_speed',{itemId:'clip',rate:0}).error);
+assert.equal(run('set_clip_audio',{itemId:'clip',volume:.5,fadeInSeconds:.1}).ok,true);
+assert.equal(run('add_sticker',{sticker:'heart',startFrame:0,durationInFrames:30}).itemId,'new-text');
+assert.ok(run('add_sticker',{sticker:'unknown',startFrame:0,durationInFrames:30}).error);
+console.log('appearance, animation, chroma and audio command checks passed');

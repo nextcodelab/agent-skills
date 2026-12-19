@@ -8,6 +8,7 @@ import { ALL_FX, registerCustomFx } from '../gl/fx/effects';
 import { itemWindow, keptSegments } from '../transcript/edit';
 import { zoomAt } from './zoom';
 import { sampleKeyframes } from './keyframes';
+import { colorFilter, maskStyle } from './appearance';
 import { loadTimelineFonts } from '../fonts/projectFonts';
 import { CSS_TRANSITION_TYPES, GLSL_TRANSITION_TYPES, isAudioTransition, isRasterMediaKind, isVisualItemKind, timelineTrackIds, trackKind } from './types';
 import type { AspectFit, CssTransitionType, GlslTransitionType, KeyframeProp, TimelineItem, TimelineState, TransitionDirection, TransitionItem, Watermark } from './types';
@@ -44,11 +45,9 @@ function ClipWrapper({ item, children }: { item: TimelineItem; children: React.R
   const transform = (t || kx !== undefined || ky !== undefined || kr !== undefined || ks !== undefined)
     ? `translate(${kx ?? t?.x ?? 0}%, ${ky ?? t?.y ?? 0}%) rotate(${kr ?? t?.rotation ?? 0}deg) scale(${ks ?? t?.scale ?? 1})`
     : undefined;
-  const opacity = ko === undefined ? o : o * Math.max(0, Math.min(1, ko));
   const fl = item.filters;
-  const filter = fl
-    ? `brightness(${fl.brightness ?? 1}) contrast(${fl.contrast ?? 1}) saturate(${fl.saturate ?? 1}) blur(${fl.blur ?? 0}px)`
-    : undefined;
+  const opacity = (ko === undefined ? o : o * Math.max(0, Math.min(1, ko))) * (fl?.opacity ?? 1);
+  const filter = colorFilter(fl);
   // animated zoom (builtin:zoom): scale content toward its focal point over time.
   let inner = children;
   if (item.zoom) {
@@ -59,7 +58,10 @@ function ClipWrapper({ item, children }: { item: TimelineItem; children: React.R
       </AbsoluteFill>
     );
   }
-  return <AbsoluteFill style={{ opacity, transform, filter }}>{inner}</AbsoluteFill>;
+  if (fl?.flipX || fl?.flipY) inner = <AbsoluteFill style={{transform:`scale(${fl.flipX?-1:1},${fl.flipY?-1:1})`}}>{inner}</AbsoluteFill>;
+  if (fl?.crop) { const c=fl.crop; inner=<AbsoluteFill style={{clipPath:`inset(${c.top}% ${c.right}% ${c.bottom}% ${c.left}%)`}}>{inner}</AbsoluteFill>; }
+  if (fl?.mask) inner=<AbsoluteFill style={maskStyle(fl.mask)}>{inner}</AbsoluteFill>;
+  return <AbsoluteFill style={{ opacity, transform, filter, mixBlendMode: fl?.blendMode }}>{inner}</AbsoluteFill>;
 }
 
 // ── Transitions, with CSS approximations for the GLSL set ─────────────────
@@ -172,7 +174,7 @@ function AudioClip({ item, fps, muted, gainAt, transitions, premountFor }: {
         }).map((seg, k) => (
           <Sequence key={`${item.id}_${k}`} from={seg.fromFrame} durationInFrames={seg.durFrames} premountFor={premountFor} name={item.name}>
             <Audio src={src} trimBefore={seg.srcStartFrame} trimAfter={seg.srcEndFrame}
-              volume={(f) => vol * gainAt(seg.fromFrame + f) * audioCrossfadeMul(item, seg.fromFrame - item.startFrame + f, transitions)} />
+              volume={(f) => vol * gainAt(seg.fromFrame + f) * fadeFactor(seg.fromFrame - item.startFrame + f,item.durationInFrames,item.fadeInFrames,item.fadeOutFrames) * audioCrossfadeMul(item, seg.fromFrame - item.startFrame + f, transitions)} />
           </Sequence>
         ))}
       </>
@@ -380,7 +382,7 @@ export function TimelineComposition({ state, transparent }: { state: TimelineSta
     extendAfter.set(t.outgoingItemId, t.durationInFrames - half);
     const out = byId.get(t.outgoingItemId);
     const inc = byId.get(t.incomingItemId);
-    if (GLSL_TRANSITION_TYPES.has(t.type) && texturable(out) && texturable(inc)) {
+    if (GLSL_TRANSITION_TYPES.has(t.type) && texturable(out) && texturable(inc) && !out?.filters && !inc?.filters && !out?.transform && !inc?.transform && !out?.keyframes && !inc?.keyframes && !out?.effects?.length && !inc?.effects?.length) {
       const from = inc!.startFrame - half; // R = incoming.from - floor(L/2)
       glWindows.push({
         key: t.id,

@@ -3,26 +3,10 @@ import type { PlayerRef } from '@remotion/player';
 import type { TimelineItem,ItemKeyframes } from '../editor/types';
 import { selectedIdsOf } from '../editor/types';
 type PreviewRef = {current: PlayerRef|null};
-const progressTool={name:'agent_progress',description:'Show a temporary animated editing status in the desktop UI only. Finish with done or error.',input_schema:{type:'object',properties:{message:{type:'string'},phase:{type:'string',enum:['working','done','error']}},required:['message','phase']}};
+const progressTool={name:'agent_progress',description:'Record a custom status message in the editor activity history. The command lifecycle is tracked independently.',input_schema:{type:'object',properties:{message:{type:'string'},phase:{type:'string',enum:['working','done','error']}},required:['message','phase']}};
 function progress(args:Record<string,unknown>){
   const {message,phase}=args;
   if(typeof message!=='string'||message.length>100||!['working','done','error'].includes(String(phase)))throw Error('Invalid status');
-  document.getElementById('cc-edit-progress')?.remove();
-  const node=document.createElement('div');
-  node.id='cc-edit-progress';
-  node.style.cssText='position:absolute;inset:0;background:#151c22;color:#daf5f1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis';
-  node.textContent=String(message);
-  const line=document.createElement('div');
-  line.style.cssText='position:absolute;bottom:0;left:0;width:100%;height:2px;background:'+(phase==='error'?'#ff8369':'#55e7ca');
-  node.append(line);
-  document.getElementById('cc-status-host')?.append(node);
-  if(phase==='working'&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
-    line.style.width='38%';
-    line.animate([{transform:'translateX(-100%)'},{transform:'translateX(265%)'}],{duration:1200,iterations:Infinity,easing:'ease-in-out'});
-  }
-  // Keep active work visible until the operation actually finishes. Do not let
-  // an old completion timer remove a newer operation's status.
-  if(phase!=='working')setTimeout(()=>{if(node.isConnected)node.remove();},4000);
 }
 const transcriptTool={name:'attach_local_captions',description:'Attach local transcript words [startMs,endMs,text] to one clip and enable editable word highlights. Requires empty transcript and captions.',input_schema:{type:'object',properties:{timelineId:{type:'string'},clipId:{type:'string'},words:{type:'array',items:{type:'array'}}},required:['timelineId','clipId','words']}};
 function attachCaptions(ctx:AgentContext,args:Record<string,unknown>){
@@ -99,6 +83,8 @@ function overlay(ctx:AgentContext,args:Record<string,unknown>){
 import { useEffect, useRef } from 'react';
 import type { AgentContext } from './context';
 import { executeTool, TOOL_SCHEMAS } from './tools';
+import { mergeMcpActivity } from './activity-store';
+import { resultFailed, type AgentActivity } from './activity-types';
 import { saveProject } from '../persist/projectStore';
 
 interface ExternalCall {
@@ -115,11 +101,12 @@ const nextPaint = () => new Promise<void>((resolve) => {
 const retryDelay = () => new Promise<void>((resolve) => setTimeout(resolve, 1_000));
 
 async function sendResult(id: string, ok: boolean, value: unknown): Promise<void> {
-  await fetch('/api/external-agent/result', {
+  const response = await fetch('/api/external-agent/result', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ id, ok, value }),
   });
+  if (!response.ok && response.status !== 404) throw Error('Unable to deliver command result');
 }
 
 async function executeExternalCall(
@@ -157,35 +144,24 @@ async function executeExternalCall(
       const frame=player.current?.getCurrentFrame()??0;
       return sendResult(call.id,true,{frame,mimeType:capture.mimeType,width:capture.width,height:capture.height,__images:[{base64:capture.base64,mimeType:capture.mimeType,frame}]});
     }
-    // Every mutating MCP command reports its real lifecycle in the footer.
-    // Read-only calls do not claim to edit the project.
-    const readOnly = new Set(['read_timeline','get_project','get_item','list_items','list_assets','list_tracks','inspect_item','get_timeline','get_media_info']);
-    const autoStatus = !readOnly.has(call.name);
-    const actionLabel: Record<string,string> = {
-      split_item:'Splitting clip',edit_item:'Editing clip',add_title_layers:'Adding animated titles',
-      overlay_clip_text:'Applying text overlay',attach_local_captions:'Adding captions',
-      edit_captions:'Editing captions',add_media_item:'Adding media',add_transition:'Applying transition',
-      add_effect:'Applying effect',set_item_keyframe:'Applying animation',animate_clip:'Applying animation',
-      set_clip_transform:'Transforming clip',add_text_clip:'Adding editable text',
-    };
-    if(autoStatus)progress({message:(actionLabel[call.name]??call.name.replace(/_/g,' '))+'…',phase:'working'});
     const before=ctx.getState();
-    const timelineId=ctx.getDoc().activeTimelineId;
+    const beforeDoc=ctx.getDoc();
+    const timelineId=beforeDoc.activeTimelineId;
     const result = call.name===transcriptTool.name ? attachCaptions(ctx,call.arguments) : call.name===layersTool.name ? addLayers(ctx,call.arguments) : call.name === titleTool.name ? overlay(ctx,call.arguments) : await executeTool(call.name, call.arguments, ctx);
-    if(result && typeof result === 'object' && ('error' in result && result.error || 'ok' in result && result.ok === false)) {
-      throw Error('error' in result ? String(result.error) : 'The editor rejected this command');
-    }
+    if (resultFailed(result)) throw Error(result && typeof result === 'object' && 'error' in result ? String(result.error) : 'The editor rejected this command');
     if(call.name==='read_timeline') return sendResult(call.id,true,result);
     await nextPaint();
-    if(timelineId===ctx.getDoc().activeTimelineId){
-      const after=ctx.getState();
-      requestAnimationFrame(()=>showEdits(before,after));
+    const afterDoc=ctx.getDoc();
+    if (afterDoc !== beforeDoc) {
+      if (timelineId===afterDoc.activeTimelineId) {
+        const after=ctx.getState();
+        requestAnimationFrame(()=>showEdits(before,after));
+      }
+      try { await saveProject(projectId, afterDoc, {strict:true}); }
+      catch { throw Error('Edit may be applied in memory but project saving failed; inspect before retrying'); }
     }
-    await saveProject(projectId, ctx.getDoc());
-    if(autoStatus)progress({message:(actionLabel[call.name]??call.name.replace(/_/g,' '))+' complete',phase:'done'});
     await sendResult(call.id, true, result);
   } catch (error) {
-    if(document.getElementById('cc-edit-progress'))progress({message:call.name.replace(/_/g,' ')+' failed. Check agent chat.',phase:'error'});
     await sendResult(call.id, false, error instanceof Error ? error.message : String(error));
   }
 }
@@ -221,8 +197,21 @@ export function useExternalAgentBridge(ctx: AgentContext, projectId: string, pla
         }
       }
     };
+    const monitor = async () => {
+      while (!controller.signal.aborted) {
+        try {
+          const r = await fetch('/api/external-agent/activity?projectId='+encodeURIComponent(projectId)+'&editorId='+encodeURIComponent(editorId), { signal: controller.signal });
+          if (r.ok) {
+            const data = await r.json() as { entries: AgentActivity[] };
+            if (!controller.signal.aborted) mergeMcpActivity(projectId, data.entries);
+          }
+        } catch { /* retry on next interval */ }
+        await new Promise<void>(resolve => setTimeout(resolve, 600));
+      }
+    };
     void run();
-    return () => { delete document.documentElement.dataset.editorId; controller.abort(); document.getElementById('cc-edit-progress')?.remove(); };
+    void monitor();
+    return () => { delete document.documentElement.dataset.editorId; controller.abort(); };
   }, [projectId]);
 }
 

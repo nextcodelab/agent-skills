@@ -49,7 +49,19 @@ export interface MediaFolder {
 }
 
 /** per-clip color/blur adjustments (CSS filter) — 特效(blur)/LUT(color) */
+export type BlendMode = 'normal' | 'multiply' | 'screen' | 'overlay' | 'darken' | 'lighten' | 'difference' | 'soft-light' | 'hard-light';
+export interface ClipCrop { top: number; right: number; bottom: number; left: number }
+export interface ClipMask { shape: 'ellipse' | 'rectangle'; x: number; y: number; width: number; height: number; feather: number; invert: boolean }
 export interface ClipFilters {
+  hue?: number;
+  grayscale?: number;
+  sepia?: number;
+  opacity?: number;
+  blendMode?: BlendMode;
+  crop?: ClipCrop | null;
+  mask?: ClipMask | null;
+  flipX?: boolean;
+  flipY?: boolean;
   /** 1 = normal */
   brightness?: number;
   contrast?: number;

@@ -40,3 +40,18 @@ The code includes `live_preview` (actions `status`, `play`, `pause`, `demo`), a 
 - `add_text_clip` creates and selects a text overlay, returning its ID. Specify `text`, `startFrame`, `durationInFrames`, and optionally font, outline, shadow, entrance (fade, slide, zoom, typewriter), or exit (fade, slide, zoom). The text is editable in the inspector and preview.
 
 A timeout before dispatch cancels that queued command. A timeout after dispatch does not guarantee cancellation: read the timeline before retrying.
+
+## Command activity history
+
+Every MCP tool invocation is recorded by the broker, including project-control tools, reads, preview captures, queued edits, success, errors and timeouts. Open **Activity** in the editor footer to see command name, source, timestamps, duration and final state. The footer shows the currently running/queued command and an indeterminate animated line. The built-in AI chat records each actual tool execution too; a completed draft command is not an applied proposal. The editor keeps the latest 200 completed entries (plus active entries) per project in local browser storage. Tool arguments and results are not stored in this history; `agent_progress` may explicitly attach a short status message. Asynchronous job submission completion means the submission command returned, not that rendering or generation has finished; use the corresponding tracking tool.
+
+## Compositing, presets and audio
+
+- `set_clip_appearance`: non-destructive crop (four margins in canvas percent), masks (ellipse with feather/inversion or hard rectangle), flip, blend mode, static opacity, hue, brightness, contrast, saturation, blur, grayscale and sepia. Send `crop:null` or `mask:null` to clear. Example: `{"itemId":"clip-id","appearance":{"crop":{"left":10,"right":10},"blendMode":"screen","opacity":0.8}}`.
+- `set_chroma_key`: green-screen or uniform-color removal for video/image clips; configurable `color`, `similarity`, `smoothness`, `spill`. `enabled:false` removes the effect. This is not automatic subject segmentation.
+- `apply_clip_animation`: fade-in/out, slide-in/out, zoom-in/out, bounce-in, pulse, spin-in. Duration uses local frames; existing affected curves require `replace:true`. Presets become editable keyframes.
+- `add_sticker`: editable built-in symbol sticker (star, heart, sparkle, arrow, check, music, sun, lightning, circle, diamond), with start, duration, color and size. Custom images can be imported and placed with `edit_item`.
+- `set_clip_speed`: constant playback speed for video or untranscribed audio; preserves source span and ripples the same track.
+- `set_clip_audio`: volume and clip fades. Video fades affect both picture and audio.
+
+These controls are also available in the manual editor. Composited clips use a dissolve fallback instead of raw-pixel shader transitions that would ignore their edits. Automatic subject segmentation, motion tracking/stabilization, smooth speed curves and physical touchscreen/export verification remain separate work.

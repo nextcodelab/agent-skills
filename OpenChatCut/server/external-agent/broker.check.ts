@@ -1,3 +1,4 @@
+import { projectActivity,beginActivity,updateActivity } from './activity.ts';
 import assert from 'node:assert/strict';
 import {
   connectedProjectIds,
@@ -44,3 +45,18 @@ assert.equal(queuedCall?.name, 'queued_edit');
 settleEditorCall(queuedCall!.id, true, {});
 await queued;
 console.log('timeout and aborted poll checks passed');
+
+const entries=projectActivity(projectId);
+assert.equal(entries.find(e=>e.command==='expired_edit')?.phase,'timed-out');
+assert.equal(entries.find(e=>e.command==='fresh_edit')?.phase,'completed');
+const rejected=invokeEditorTool(projectId,'failed_edit',{});
+const rejectedCall=await nextEditorCall(projectId,editorId,new AbortController().signal);
+settleEditorCall(rejectedCall!.id,false,'Invalid edit');
+await assert.rejects(rejected);
+assert.equal(projectActivity(projectId).find(e=>e.command==='failed_edit')?.phase,'failed');
+const control=beginActivity('list_projects',null);
+updateActivity(control,'completed');
+assert.equal(projectActivity(projectId).find(e=>e.id===control)?.phase,'completed');
+assert.equal(projectActivity('different-project').find(e=>e.command==='fresh_edit'),undefined);
+assert.equal(projectActivity(projectId).find(e=>e.command==='fresh_edit')?.startedAt!==undefined,true);
+console.log('activity lifecycle and project isolation checks passed');

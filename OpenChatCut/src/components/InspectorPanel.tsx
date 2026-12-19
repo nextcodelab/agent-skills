@@ -4,6 +4,9 @@ import type { PropSpec, Tpl } from '../types';
 import type { ClipEffect, ClipEffectValue, ClipFilters, ClipTransform, Keyframe, KeyframeEasing, KeyframeProp, TimelineItem, TransitionItem, TransitionType, ZoomEffect, ZoomShape } from '../editor/types';
 import { AUDIO_TRANSITION_ORDER, TRANSITION_LABELS, TRANSITION_ORDER, ZOOM_SHAPE_LABELS, ZOOM_SHAPE_ORDER } from '../editor/types';
 import { sampleKeyframes } from '../editor/keyframes';
+import { chromaKeyEffects } from '../editor/chromaKey';
+import { BLEND_MODES, DEFAULT_CROP, DEFAULT_MASK, validateAppearance } from '../editor/appearance';
+import { ANIMATION_PRESETS, type AnimationPreset } from '../editor/animationPresets';
 import { KEYFRAME_PROPS, getKeyframePropertyDefinition } from '../editor/keyframeRegistry';
 import { ALL_FX as FX_EFFECTS, LUT_EFFECTS } from '../gl/fx/effects';
 const FX_IDS = Object.keys(FX_EFFECTS);
@@ -186,6 +189,7 @@ interface InspectorPanelProps {
   onItemFadeChange: (fade: FadePatch) => void;
   onItemTransformChange: (patch: ClipTransform) => void;
   onItemFiltersChange: (patch: ClipFilters) => void;
+  onAnimationPreset: (preset: AnimationPreset, durationFrames: number, replace: boolean) => boolean;
   onItemZoomChange: (patch: Partial<ZoomEffect> | null) => void;
   onItemEffectsChange: (effects: ClipEffect[]) => void;
   /** 变速 (0.1–8×); 预览/导出 preservePitch */
@@ -696,8 +700,40 @@ function FilterControl({ item, onChange }: { item: TimelineItem; onChange: (p: C
       <SliderRow label={t('对比')} val={fl.contrast ?? 1} min={0} max={2} step={0.05} fmt={`${Math.round((fl.contrast ?? 1) * 100)}%`} onChange={(v) => onChange({ contrast: v })} />
       <SliderRow label={t('饱和')} val={fl.saturate ?? 1} min={0} max={2} step={0.05} fmt={`${Math.round((fl.saturate ?? 1) * 100)}%`} onChange={(v) => onChange({ saturate: v })} />
       <SliderRow label={t('模糊')} val={fl.blur ?? 0} min={0} max={30} step={1} fmt={`${Math.round(fl.blur ?? 0)}px`} onChange={(v) => onChange({ blur: v })} />
+      <SliderRow label={t('Hue')} val={fl.hue ?? 0} min={-180} max={180} step={1} fmt={`${fl.hue??0}°`} onChange={v=>onChange({hue:v})} />
+      <SliderRow label={t('Grayscale')} val={fl.grayscale ?? 0} min={0} max={1} step={.05} fmt={`${Math.round((fl.grayscale??0)*100)}%`} onChange={v=>onChange({grayscale:v})} />
+      <SliderRow label={t('Sepia')} val={fl.sepia ?? 0} min={0} max={1} step={.05} fmt={`${Math.round((fl.sepia??0)*100)}%`} onChange={v=>onChange({sepia:v})} />
+      <SliderRow label={t('Opacity')} val={fl.opacity ?? 1} min={0} max={1} step={.05} fmt={`${Math.round((fl.opacity??1)*100)}%`} onChange={v=>onChange({opacity:v})} />
+      <button type="button" onClick={()=>onChange({brightness:1,contrast:1,saturate:1,blur:0,hue:0,grayscale:0,sepia:0,opacity:1})}>{t('Reset color')}</button>
     </div>
   );
+}
+
+function AppearanceControl({ item, onChange }: {item:TimelineItem;onChange:(patch:ClipFilters)=>void}) {
+  const t=useT(); const filters=item.filters??{}, crop=filters.crop??DEFAULT_CROP, mask=filters.mask;
+  const apply=(patch:ClipFilters)=>{const result=validateAppearance(patch);if('patch' in result)onChange(result.patch);};
+  return <div className="cc-insp-stack">
+    <label className="cc-insp-mg-field"><span>{t('Blend mode')}</span><select value={filters.blendMode??'normal'} onChange={e=>apply({blendMode:e.target.value as ClipFilters['blendMode']})}>{BLEND_MODES.map(mode=><option key={mode} value={mode}>{t(mode)}</option>)}</select></label>
+    <div style={{display:'flex',gap:8}}><label><input type="checkbox" checked={!!filters.flipX} onChange={e=>apply({flipX:e.target.checked})}/>{t('Flip horizontal')}</label><label><input type="checkbox" checked={!!filters.flipY} onChange={e=>apply({flipY:e.target.checked})}/>{t('Flip vertical')}</label></div>
+    <strong>{t('Crop')}</strong>
+    {(['top','right','bottom','left'] as const).map(side=><SliderRow key={side} label={t(side)} val={crop[side]} min={0} max={99-crop[side==='top'?'bottom':side==='bottom'?'top':side==='left'?'right':'left']} step={1} fmt={`${crop[side]}%`} onChange={v=>apply({crop:{...crop,[side]:v}})}/>)}
+    <button type="button" onClick={()=>apply({crop:null})}>{t('Reset crop')}</button>
+    <label className="cc-insp-mg-field"><span>{t('Mask')}</span><select value={mask?.shape??'none'} onChange={e=>apply({mask:e.target.value==='none'?null:{...DEFAULT_MASK,shape:e.target.value as 'ellipse'|'rectangle',feather:e.target.value==='rectangle'?0:DEFAULT_MASK.feather}})}><option value="none">{t('None')}</option><option value="ellipse">{t('Ellipse')}</option><option value="rectangle">{t('Rectangle')}</option></select></label>
+    {mask&&<>
+      {(['x','y','width','height'] as const).map(prop=><SliderRow key={prop} label={t(prop)} val={mask[prop]} min={prop==='x'||prop==='y'?0:1} max={100} step={1} fmt={`${mask[prop]}%`} onChange={v=>apply({mask:{...mask,[prop]:v}})}/>)}
+      {mask.shape==='ellipse'&&<><SliderRow label={t('Feather')} val={mask.feather} min={0} max={95} step={1} fmt={`${mask.feather}%`} onChange={v=>apply({mask:{...mask,feather:v}})}/><label><input type="checkbox" checked={mask.invert} onChange={e=>apply({mask:{...mask,invert:e.target.checked}})}/>{t('Invert mask')}</label></>}
+    </>}
+  </div>;
+}
+function AnimationPresetControl({fps,onApply}:{fps:number;onApply:InspectorPanelProps['onAnimationPreset']}) {
+  const t=useT(); const [preset,setPreset]=useState<AnimationPreset>('fade-in'), [seconds,setSeconds]=useState(.5),[replace,setReplace]=useState(false),[error,setError]=useState(false);
+  return <div className="cc-insp-stack">
+    <select aria-label={t('Animation preset')} value={preset} onChange={e=>{setPreset(e.target.value as AnimationPreset);setError(false);}}>{ANIMATION_PRESETS.map(name=><option key={name} value={name}>{t(name)}</option>)}</select>
+    <SliderRow label={t('Duration')} val={seconds} min={.1} max={3} step={.1} fmt={seconds.toFixed(1)+'s'} onChange={setSeconds}/>
+    <label><input type="checkbox" checked={replace} onChange={e=>setReplace(e.target.checked)}/>{t('Replace existing curve')}</label>
+    <button type="button" onClick={()=>setError(!onApply(preset,Math.max(2,Math.round(seconds*fps)),replace))}>{t('Apply animation')}</button>
+    {error&&<small role="alert">{t('Clip is locked, too short, or already animated. Enable replacement to overwrite its curve.')}</small>}
+  </div>;
 }
 
 const rgbToHex = (rgb: number[]) => `#${rgb.slice(0, 3).map((n) => Math.round(Math.min(1, Math.max(0, n)) * 255).toString(16).padStart(2, '0')).join('')}`;
@@ -709,6 +745,7 @@ function EffectsControl({ item, onChange }: { item: TimelineItem; onChange: (eff
   const t = useT();
   const effects = item.effects ?? [];
   const active = effects.filter((fx) => fx.assetId in FX_EFFECTS);
+  const chromaEnabled = effects.some(fx=>fx.assetId==='builtin:fx-chroma-key');
   const addEffect = (assetId: string) => {
     if (assetId) onChange([...effects, { id: `fx_${crypto.randomUUID()}`, assetId, overrides: {} }]);
   };
@@ -728,6 +765,7 @@ function EffectsControl({ item, onChange }: { item: TimelineItem; onChange: (eff
   const fmt = (step: number | undefined, v: number) => (step && step < 1 ? v.toFixed(2) : String(Math.round(v)));
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+      <label><input type="checkbox" checked={chromaEnabled} onChange={e=>{const next=chromaKeyEffects(item,{enabled:e.target.checked});if(next)onChange(next);}} /> {t('Remove colored background (chroma key)')}</label>
       <select value="" onChange={(e) => addEffect(e.target.value)}
         style={{ width: '100%', background: theme.panelAlt, color: theme.text, border: `0.5px solid ${theme.border}`, borderRadius: 6, padding: '5px 7px', fontSize: 12 }}>
         <option value="">{t('＋ 添加特效…')}</option>
@@ -775,7 +813,7 @@ function EffectsControl({ item, onChange }: { item: TimelineItem; onChange: (eff
 
 // Property editor for the selected timeline item (sits under the preview).
 // Collapsible so it doesn't crowd the preview when you don't need it.
-export function InspectorPanel({ templates, selectedItem, fps, onItemPropChange, onItemVolumeChange, onItemFadeChange, onItemTransformChange, onItemFiltersChange, onItemZoomChange, onItemEffectsChange, onItemSpeedChange, onNormalizeLoudness, onIsolateVoice, getPlayhead, onSetReframeKeyframe, onRemoveReframeKeyframe, onSetItemKeyframe, onRemoveItemKeyframe, onSeek, transition, onAddTransition, onSetTransition, onRemoveTransition }: InspectorPanelProps) {
+export function InspectorPanel({ templates, selectedItem, fps, onItemPropChange, onItemVolumeChange, onItemFadeChange, onItemTransformChange, onItemFiltersChange, onAnimationPreset, onItemZoomChange, onItemEffectsChange, onItemSpeedChange, onNormalizeLoudness, onIsolateVoice, getPlayhead, onSetReframeKeyframe, onRemoveReframeKeyframe, onSetItemKeyframe, onRemoveItemKeyframe, onSeek, transition, onAddTransition, onSetTransition, onRemoveTransition }: InspectorPanelProps) {
   const t = useT();
   const [collapsed, setCollapsed] = usePersistedState('cc.inspectorCollapsed', false);
   const schema = selectedItem
@@ -831,7 +869,7 @@ export function InspectorPanel({ templates, selectedItem, fps, onItemPropChange,
             {(selectedItem.kind === 'video' || selectedItem.kind === 'audio') && onIsolateVoice && (
               <><SectionLabel>{t('人声隔离')}</SectionLabel><IsolateVoiceControl item={selectedItem} onIsolate={onIsolateVoice} /></>
             )}
-            {(selectedItem.kind === 'video' || selectedItem.kind === 'audio') && onItemSpeedChange && (
+            {(selectedItem.kind === 'video' || (selectedItem.kind === 'audio' && !selectedItem.transcript?.length)) && onItemSpeedChange && (
               <><SectionLabel>{t('变速')}</SectionLabel><SpeedControl item={selectedItem} onChange={onItemSpeedChange} /></>
             )}
             {isVisual && <><SectionLabel>{t('变换')}</SectionLabel><TransformControl item={selectedItem} onChange={onItemTransformChange} kf={{
@@ -840,7 +878,7 @@ export function InspectorPanel({ templates, selectedItem, fps, onItemPropChange,
               remove: onRemoveItemKeyframe,
               seekLocal: (frame) => onSeek(selectedItem.startFrame + frame),
             }} /></>}
-            {isVisual && <><SectionLabel>{t('滤镜')}</SectionLabel><FilterControl item={selectedItem} onChange={onItemFiltersChange} /></>}
+            {isVisual && <><SectionLabel>{t('滤镜')}</SectionLabel><FilterControl item={selectedItem} onChange={onItemFiltersChange} /><SectionLabel>{t('Compositing and crop')}</SectionLabel><AppearanceControl item={selectedItem} onChange={onItemFiltersChange} /><SectionLabel>{t('Animation presets')}</SectionLabel><AnimationPresetControl key={selectedItem.id} fps={fps} onApply={onAnimationPreset}/></>}
             {/* GIF 不进 GL 管线(渲染端只纹理化 video/image),不提供特效入口;历史遗留可在片段右键移除 */}
             {(selectedItem.kind === 'video' || selectedItem.kind === 'image') && <><SectionLabel>{t('特效')}</SectionLabel><EffectsControl item={selectedItem} onChange={onItemEffectsChange} /></>}
             {isVisual && <><SectionLabel>{t('缩放')}</SectionLabel><ZoomControl zoom={selectedItem.zoom} onChange={onItemZoomChange} getLocalFrame={() => Math.max(0, Math.min(selectedItem.durationInFrames - 1, getPlayhead() - selectedItem.startFrame))} fps={fps} onSetKeyframe={onSetReframeKeyframe} onRemoveKeyframe={onRemoveReframeKeyframe} /></>}

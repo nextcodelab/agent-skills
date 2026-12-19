@@ -7,6 +7,7 @@ import {
   settleEditorCall,
   type ExternalToolSchema,
 } from '../external-agent/broker.ts';
+import { projectActivity } from '../external-agent/activity.ts';
 import { handleMcpRequest, mcpTools } from '../external-agent/mcp.ts';
 
 const MAX_BODY_BYTES = 2 * 1024 * 1024;
@@ -82,6 +83,15 @@ async function handleBridge(req: IncomingMessage, res: ServerResponse): Promise<
     registerEditor(body.projectId, body.editorId, body.tools);
     sendJson(res, 200, { ok: true });
     return;
+  }
+  if (req.method === 'GET' && url.pathname === '/activity') {
+    const projectId = url.searchParams.get('projectId') ?? '';
+    const editorId = url.searchParams.get('editorId') ?? '';
+    if (req.headers['sec-fetch-site'] && req.headers['sec-fetch-site'] !== 'same-origin' ||
+        !editorStatuses().some(session => session.projectId === projectId && session.editorId === editorId)) {
+      sendJson(res, 403, { error: 'Editor registration required' }); return;
+    }
+    sendJson(res, 200, { entries: projectActivity(projectId) }); return;
   }
   if (req.method === 'GET' && url.pathname === '/poll') {
     const projectId = url.searchParams.get('projectId') ?? '';

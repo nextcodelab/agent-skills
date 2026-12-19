@@ -15,6 +15,7 @@ import {
   resolveProjectId,
   setTargetProject,
 } from './broker.ts';
+import { beginActivity, updateActivity } from './activity.ts';
 import { createExternalProject, listExternalProjects } from './projects.ts';
 
 const PROJECT_SELECTOR = {
@@ -133,9 +134,25 @@ async function callTool(name: string, rawArgs: unknown, baseUrl: string): Promis
   const args = rawArgs && typeof rawArgs === 'object'
     ? { ...(rawArgs as Record<string, unknown>) }
     : {};
-  const control = await callControlTool(name, args, baseUrl);
-  if (control !== undefined) return control;
-  const projectId = resolveProjectId(args.editorProjectId);
+  if (CONTROL_TOOLS.some(tool => tool.name === name)) {
+    const explicit = typeof args.projectId === 'string' && name !== 'create_project' ? args.projectId : null;
+    const id = beginActivity(name, explicit);
+    try {
+      const result = await callControlTool(name, args, baseUrl);
+      updateActivity(id, 'completed');
+      return result;
+    } catch (error) {
+      updateActivity(id, 'failed', 'Control command failed; see agent response');
+      throw error;
+    }
+  }
+  let projectId: string;
+  try { projectId = resolveProjectId(args.editorProjectId); }
+  catch (error) {
+    const id = beginActivity(name, null);
+    updateActivity(id, 'failed', 'Cannot resolve target project');
+    throw error;
+  }
   delete args.editorProjectId;
   if ((name === 'track_progress' || name === 'track_export') && args.action === 'wait') {
     const requested = Number(args.timeoutSeconds);

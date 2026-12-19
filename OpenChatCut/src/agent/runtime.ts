@@ -26,7 +26,8 @@ export type AgentEvent =
   | { type: 'thinking-delta'; delta: string } // 推理流(原生 thinking_delta 或内联 <thinking> 抽取)
   | { type: 'tool-input-start'; name: string } // 模型开始流式撰写某工具的参数(供聊天面板实时展示)
   | { type: 'tool-input-delta'; delta: string } // 工具参数 partial_json 增量
-  | { type: 'tool'; name: string; args: unknown; result: unknown }
+  | { type: 'tool-start'; name: string; id: string }
+  | { type: 'tool'; name: string; id: string; args: unknown; result: unknown }
   | { type: 'max-turns'; turns: number } // 连续工具轮达上限,等用户点「继续」
   | { type: 'error'; message: string };
 
@@ -142,6 +143,7 @@ export async function runAgent(
       for (const block of resp.content) {
         if (block.type !== 'tool_use') continue;
         const args = (block.input ?? {}) as Record<string, unknown>;
+        onEvent({ type: 'tool-start', name: block.name, id: block.id });
         // 前置 skill_guard:生成类技能在**执行前**中断等用户确认;
         // 拒绝 → 不执行,回 denial tool_result(Deny 纪律:不自动重试)。
         const guardSkill = settings.skillGuard ? generationSkillForTool(block.name) : null;
@@ -152,13 +154,15 @@ export async function runAgent(
               denied: true,
               note: 'User denied this generation via skill_guard. Do not retry automatically; ask what to adjust instead.',
             };
-            onEvent({ type: 'tool', name: block.name, args, result });
+            onEvent({ type: 'tool', name: block.name, id: block.id, args, result });
             toolResults.push({ type: 'tool_result', tool_use_id: block.id, content: JSON.stringify(result) });
             continue;
           }
         }
-        const result = await executeTool(block.name, args, ctx);
-        onEvent({ type: 'tool', name: block.name, args, result });
+        let result: unknown;
+        try { result = await executeTool(block.name, args, ctx); }
+        catch (error) { result = { error: error instanceof Error ? error.message : String(error) }; }
+        onEvent({ type: 'tool', name: block.name, id: block.id, args, result });
         // ask_followup_questions returns { __followup: <widget text>, note } — render the
         // interactive form to the user (as assistant text → widget-parse → WidgetCard) and
         // STOP the loop; the user's answer arrives as their next message (onWidgetSubmit).

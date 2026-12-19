@@ -307,7 +307,7 @@ export async function loadProject(id: string): Promise<ProjectDoc | null> {
 }
 
 /** Save a project's document (all timelines) and bump its index entry's updatedAt. */
-export async function saveProject(id: string, doc: ProjectDoc): Promise<void> {
+export async function saveProject(id: string, doc: ProjectDoc, opts?: { strict?: boolean }): Promise<void> {
   try {
     await idbSet(projectKey(id), doc);
     const index = await readIndex();
@@ -315,8 +315,9 @@ export async function saveProject(id: string, doc: ProjectDoc): Promise<void> {
     if (entry) {
       await idbSet(INDEX_KEY, index.map((m) => (m.id === id ? { ...m, updatedAt: now() } : m)));
     }
-  } catch {
-    /* ignore persist failures; the session still works in-memory */
+  } catch (error) {
+    if (opts?.strict) throw error;
+    /* ignore persist failures for interactive autosave; the session still works in-memory */
   }
 }
 

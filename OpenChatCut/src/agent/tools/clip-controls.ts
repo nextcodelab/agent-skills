@@ -3,6 +3,10 @@ import type { AgentContext } from '../context';
 import type { AtomicAction } from '../../editor/reduce';
 import type { ClipTransform, KeyframeProp, KeyframeEasing } from '../../editor/types';
 import { resolveTrackId } from '../../editor/types';
+import { chromaKeyEffects, type ChromaSettings } from '../../editor/chromaKey';
+import { validateAppearance, BLEND_MODES, COLOR_RANGES } from '../../editor/appearance';
+import { ANIMATION_PRESETS, animationPresetActions, type AnimationPreset } from '../../editor/animationPresets';
+import { STICKERS, stickerProps, type StickerName } from '../../editor/stickers';
 import { KEYFRAME_PROPERTY_REGISTRY } from '../../editor/keyframeRegistry';
 
 const number = { type: 'number' };
@@ -11,6 +15,24 @@ const itemId = { ...string, description: 'Exact clip ID from read_timeline or sp
 const props = ['x', 'y', 'scale', 'rotation', 'opacity'] as const;
 const easings = ['linear', 'easeIn', 'easeOut', 'easeInOut'] as const;
 export const CLIP_TOOL_SCHEMAS: Anthropic.Tool[] = [
+  {name:'set_chroma_key',description:'Remove a uniform colored background (green screen) from a video/image clip via chroma key. This is not automatic AI subject segmentation.',
+    input_schema:{type:'object',properties:{itemId,enabled:{type:'boolean'},color:string,similarity:number,smoothness:number,spill:number},required:['itemId','enabled']}},
+
+  { name: 'set_clip_appearance', description: 'Set non-destructive canvas crop margins (percent), mask, blend mode, opacity, mirror/flip, and color correction on a single visual clip. null clears crop or mask. Rectangle masks use feather:0 and invert:false.',
+    input_schema: { type: 'object', properties: { itemId, appearance: { type:'object', properties: {
+      ...Object.fromEntries(Object.keys(COLOR_RANGES).map(key=>[key,number])), blendMode:{type:'string',enum:BLEND_MODES},flipX:{type:'boolean'},flipY:{type:'boolean'},
+      crop:{type:['object','null'],properties:{top:number,right:number,bottom:number,left:number}},
+      mask:{type:['object','null'],properties:{shape:{type:'string',enum:['ellipse','rectangle']},x:number,y:number,width:number,height:number,feather:number,invert:{type:'boolean'}}},
+    } } }, required:['itemId','appearance'] } },
+  { name:'apply_clip_animation', description:'Apply a built-in animation to one visual clip, as editable keyframes. Duration in clip-local frames. Existing affected curves are protected unless replace:true.',
+    input_schema:{type:'object',properties:{itemId,preset:{type:'string',enum:[...ANIMATION_PRESETS]},durationFrames:{type:'integer'},replace:{type:'boolean'}},required:['itemId','preset']} },
+  { name:'add_sticker',description:'Add a built-in editable symbol sticker as an overlay on its own text lane. For custom graphic assets, import them and use edit_item.',
+    input_schema:{type:'object',properties:{sticker:{type:'string',enum:Object.keys(STICKERS)},startFrame:{type:'integer'},durationInFrames:{type:'integer'},color:string,fontSize:number},required:['sticker','startFrame','durationInFrames']} },
+  { name:'set_clip_speed',description:'Set constant playback speed of one video or untranscribed audio clip (0.1–8). Preserves source span and ripples subsequent clips on the same track.',
+    input_schema:{type:'object',properties:{itemId,rate:number},required:['itemId','rate']} },
+  { name:'set_clip_audio',description:'Set video/audio clip volume (0–2) and clip fades in seconds in one undoable batch. Video fades affect picture and audio; audio clip fades affect sound.',
+    input_schema:{type:'object',properties:{itemId,volume:number,fadeInSeconds:number,fadeOutSeconds:number},required:['itemId']} },
+
   { name: 'set_clip_transform', description: 'Set static position (canvas percent), scale (1 = 100%), rotation (degrees). Existing animation curves are preserved; use animate_clip for animated properties.',
     input_schema: { type: 'object', properties: { itemId, x: number, y: number, scale: number, rotation: number }, required: ['itemId'] } },
   { name: 'animate_clip', description: 'Apply or replace one or more keyframe curves on one visual clip as a single undoable edit. Frame numbers are LOCAL to the clip (0 = start). Use split_item first to animate a particular segment.',
@@ -33,6 +55,11 @@ function inRange(prop: KeyframeProp, value: unknown): value is number {
 export function executeClipTool(name: string, args: Record<string, unknown>, ctx: AgentContext): unknown {
   if (!CLIP_TOOL_SCHEMAS.some(tool => tool.name === name)) return undefined;
   const state = ctx.getState();
+  if (name === 'add_sticker') {
+    const sticker=args.sticker;
+    if(typeof sticker!=='string'||!Object.hasOwn(STICKERS,sticker))return fail('Unknown sticker');
+    return executeClipTool('add_text_clip',{...stickerProps(sticker as StickerName),startFrame:args.startFrame,durationInFrames:args.durationInFrames,...(args.color===undefined?{}:{color:args.color}),...(args.fontSize===undefined?{}:{fontSize:args.fontSize})},ctx);
+  }
   if (name === 'add_text_clip') {
     const { text, startFrame, durationInFrames, fontSize, color, fontWeight, align, fontFamily, strokeWidth, strokeColor, shadow, entrance, exit } = args;
     if (typeof text !== 'string' || !text.trim() || text.length > 10000 || !integer(startFrame) || startFrame < 0 ||
@@ -54,7 +81,45 @@ export function executeClipTool(name: string, args: Record<string, unknown>, ctx
     return { ok: true, itemId: id, startFrame, durationInFrames };
   }
   const item = state.items.find(it => it.id === args.itemId);
-  if (!item || item.kind === 'audio' || state.tracks?.[item.track]?.locked) return fail('Visual clip is missing or its track is locked');
+  if (!item || state.tracks?.[item.track]?.locked) return fail('Clip is missing or its track is locked');
+  if(name==='set_clip_speed'){
+    if((item.kind!=='video'&&item.kind!=='audio')||(item.kind==='audio'&&item.transcript?.length))return fail('Speed requires video or untranscribed audio');
+    const rate=args.rate;
+    if(typeof rate!=='number'||!Number.isFinite(rate)||rate<.1||rate>8)return fail('Rate must be 0.1–8');
+    ctx.commands.setItemSpeed(item.id,rate);
+    return {ok:true,itemId:item.id,rate,durationInFrames:Math.max(1,Math.round(item.durationInFrames*(item.playbackRate??1)/rate))};
+  }
+  if(name==='set_clip_audio'){
+    if(item.kind!=='video'&&item.kind!=='audio')return fail('Clip does not contain audio');
+    const actions:AtomicAction[]=[];
+    const volume=args.volume;
+    if(volume!==undefined){if(typeof volume!=='number'||!Number.isFinite(volume)||volume<0||volume>2)return fail('Volume must be 0–2');actions.push({type:'setVolume',id:item.id,volume});}
+    const fade:{fadeInFrames?:number;fadeOutFrames?:number}={};
+    for(const [key,target] of [['fadeInSeconds','fadeInFrames'],['fadeOutSeconds','fadeOutFrames']] as const){const v=args[key];if(v!==undefined){if(typeof v!=='number'||!Number.isFinite(v)||v<0||v>item.durationInFrames/state.fps)return fail('Fade must fit the clip');fade[target]=Math.round(v*state.fps);}}
+    if(Object.keys(fade).length)actions.push({type:'setFade',id:item.id,...fade});
+    if(!actions.length)return fail('Supply volume or fades');
+    ctx.commands.batch(actions,'Adjust clip audio');
+    return {ok:true,itemId:item.id};
+  }
+  if(item.kind==='audio')return fail('Visual clip required');
+  if(name==='set_chroma_key'){
+    const effects=chromaKeyEffects(item,args as unknown as ChromaSettings);
+    if(!effects)return fail('Invalid chroma-key settings or clip type');
+    ctx.commands.setItemEffects(item.id,effects);
+    return {ok:true,itemId:item.id,enabled:args.enabled};
+  }
+  if(name==='set_clip_appearance'){
+    const result=validateAppearance(args.appearance);if('error' in result)return result;
+    ctx.commands.setItemFilters(item.id,result.patch);
+    return {ok:true,itemId:item.id,appearance:{...item.filters,...result.patch}};
+  }
+  if(name==='apply_clip_animation'){
+    if(args.replace!==undefined&&typeof args.replace!=='boolean')return fail('replace must be boolean');
+    const actions=animationPresetActions(item,args.preset as AnimationPreset,(args.durationFrames??Math.max(2,Math.round(state.fps*.5))) as number,args.replace===true);
+    if(!actions)return fail('Invalid preset or duration, or existing animation curve (use replace:true to overwrite)');
+    ctx.commands.batch(actions,'Apply animation preset');
+    return {ok:true,itemId:item.id,preset:args.preset};
+  }
   if (name === 'set_clip_transform') {
     const patch: ClipTransform = {};
     for (const prop of ['x', 'y', 'scale', 'rotation'] as const) {

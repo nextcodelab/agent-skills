@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto';
+import { beginActivity, updateActivity } from './activity.ts';
 
 export interface ExternalToolSchema {
   name: string;
@@ -116,12 +116,14 @@ export function invokeEditorTool(
   args: Record<string, unknown>,
   timeoutMs = DEFAULT_TIMEOUT_MS,
 ): Promise<unknown> {
+  const activityId = beginActivity(name, projectId, 'queued');
   if (!connectedProjectIds().includes(projectId)) {
+    updateActivity(activityId, 'failed', 'Editor not connected');
     throw new Error(`Project ${projectId} is not open in a connected OpenChatCut editor.`);
   }
   return new Promise((resolve, reject) => {
     const call: QueuedCall = {
-      id: randomUUID(),
+      id: activityId,
       projectId,
       name,
       arguments: args,
@@ -130,6 +132,7 @@ export function invokeEditorTool(
       reject,
       timer: setTimeout(() => {
         pending.delete(call.id);
+        updateActivity(call.id, 'timed-out', call.dispatched ? 'Dispatched; inspect timeline before retrying' : 'Expired before execution');
         const queue = queues.get(projectId);
         if (queue) queues.set(projectId, queue.filter((entry) => entry.id !== call.id));
         reject(new Error(call.dispatched
@@ -179,6 +182,7 @@ export async function nextEditorCall(
   }
   if (!call) return null;
   call.dispatched = true;
+  updateActivity(call.id, 'running');
   return { id: call.id, name: call.name, arguments: call.arguments };
 }
 
@@ -191,6 +195,8 @@ export function settleEditorCall(
   if (!call) return false;
   pending.delete(id);
   clearTimeout(call.timer);
+  const note = call.name === 'agent_progress' && typeof call.arguments.message === 'string' ? call.arguments.message.slice(0, 100) : undefined;
+  updateActivity(id, ok ? 'completed' : 'failed', ok ? note : 'Command rejected or failed; see agent response');
   if (ok) call.resolve(value);
   else call.reject(new Error(typeof value === 'string' ? value : JSON.stringify(value)));
   return true;

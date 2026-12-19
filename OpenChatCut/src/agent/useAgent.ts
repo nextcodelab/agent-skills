@@ -1,3 +1,5 @@
+import { startChatActivity, endChatActivity } from './activity-store';
+import { resultFailed } from './activity-types';
 import {showEdits} from './editMotion';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { resolveAgentReferences, type AgentContext, type AgentReference } from './context';
@@ -121,6 +123,7 @@ export function useAgent(ctx: AgentContext, projectId: string) {
         onProjectRenamed: ctxRef.current.onProjectRenamed,
       };
       const ops: Operation[] = [];
+      const activities = new Map<string, string>();
       let proposalBaseDoc = baseDoc;
       let draftInvalidated = false;
       let assistantText = '';
@@ -152,6 +155,8 @@ export function useAgent(ctx: AgentContext, projectId: string) {
             setLiveTool({ name: ev.name, partial: '' });
           } else if (ev.type === 'tool-input-delta') {
             setLiveTool((lt) => (lt ? { ...lt, partial: lt.partial + ev.delta } : lt));
+          } else if (ev.type === 'tool-start') {
+            activities.set(ev.id, startChatActivity(projectId, ev.name));
           } else if (ev.type === 'tool') {
             setLiveTool(null);
             setMessages((m) => [...m, { role: 'tool', text: '', tool: { name: ev.name, args: ev.args, result: ev.result } }]);
@@ -167,6 +172,13 @@ export function useAgent(ctx: AgentContext, projectId: string) {
               ctxRef.current.commands.applyDoc(proposalBaseDoc);
             }
             if (proposed.length) ops.push(buildOperation(ev.name, (ev.args ?? {}) as Record<string, unknown>, proposed));
+            const activityId = activities.get(ev.id);
+            if (activityId) {
+              const denied = !!ev.result && typeof ev.result === 'object' && 'denied' in ev.result && ev.result.denied === true;
+              endChatActivity(projectId, activityId, denied ? 'cancelled' : resultFailed(ev.result) ? 'failed' : 'completed',
+                denied ? 'Permission denied' : resultFailed(ev.result) ? 'See agent response' : proposed.length ? 'Draft edit; awaiting approval' : undefined);
+              activities.delete(ev.id);
+            }
           } else if (ev.type === 'max-turns') {
             setMessages((m) => [...m, { role: 'continue', text: String(ev.turns) }]);
           } else {
@@ -199,6 +211,7 @@ export function useAgent(ctx: AgentContext, projectId: string) {
           }
         }
       } finally {
+        for (const activityId of activities.values()) endChatActivity(projectId, activityId, ac.signal.aborted ? 'cancelled' : 'failed', 'Tool did not return a result');
         abortRef.current = null;
         setLiveTool(null);
         setRunning(false);

@@ -2,6 +2,7 @@ import { memo, useEffect, useRef, useState, type CSSProperties, type RefObject }
 import { Player, type CallbackListener, type PlayerRef } from '@remotion/player';
 import { theme } from '../theme';
 import { TimelineComposition } from '../editor/TimelineComposition';
+import { STICKERS, type StickerName } from '../editor/stickers';
 import { sampleKeyframes } from '../editor/keyframes';
 import { timelineDuration, type ClipTransform, type TimelineItem, type TimelineState } from '../editor/types';
 import { canvasRegionRef, emitSelectionRef, regionFromDrag, useSelectionRefMode } from '../agent/selection-refs';
@@ -21,10 +22,11 @@ interface PreviewPanelProps {
   onSeedChat?: (text: string) => void;
   onTransformItem?: (id: string, patch: ClipTransform, localFrame: number) => void;
   onAddText?: () => void;
+  onAddSticker?: (name:StickerName)=>void;
   onEditText?: (id: string, text: string) => void;
 }
 
-export const PreviewPanel = memo(function PreviewPanel({ state, playerRef, onImport, onUpdateCaptions, onSeedChat, onTransformItem, onAddText, onEditText }: PreviewPanelProps) {
+export const PreviewPanel = memo(function PreviewPanel({ state, playerRef, onImport, onUpdateCaptions, onSeedChat, onTransformItem, onAddText, onAddSticker, onEditText }: PreviewPanelProps) {
   const t = useT();
   const duration = timelineDuration(state);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -70,6 +72,7 @@ export const PreviewPanel = memo(function PreviewPanel({ state, playerRef, onImp
           </span>
         )}
         {onAddText && <button type="button" onClick={onAddText} title="Add editable text clip at the playhead" style={{marginLeft:12,fontSize:11,border:`1px solid ${theme.border}`,background:theme.panelAlt,color:theme.text,borderRadius:5,padding:'3px 9px',cursor:'pointer'}}>+ Text</button>}
+        {onAddSticker && <select aria-label={t('Add sticker')} value="" onChange={e=>{if(Object.hasOwn(STICKERS,e.target.value))onAddSticker(e.target.value as StickerName);}} style={{marginLeft:5,maxWidth:110,background:theme.panelAlt,color:theme.text,border:`1px solid ${theme.border}`,borderRadius:5,fontSize:11}}><option value="">{t('+ Sticker')}</option>{Object.entries(STICKERS).map(([name,symbol])=><option key={name} value={name}>{symbol} {t(name)}</option>)}</select>}
         {state.items.length > 0 && (
           <button type="button" onClick={() => setShowSafe((v) => !v)}
             title={t('切换标题/动作安全区参考框（竖屏成片构图辅助）')}
