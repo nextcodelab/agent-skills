@@ -17,6 +17,7 @@ interface MediaPoolPanelProps {
   fps: number;
   onImport: (file: File, onProgress?: (ratio: number) => void) => Promise<MediaAsset>;
   onAddAsset: (asset: MediaAsset) => void;
+  onPreviewAsset: (asset: MediaAsset) => void;
   onCreateFolder: (name: string, parentId?: string) => string;
   onRenameFolder: (id: string, name: string) => void;
   onDeleteFolder: (id: string) => void;
@@ -37,7 +38,7 @@ type PromptState = { title: string; initialValue: string; rejectSlash?: boolean;
 type DeleteState = { id: string; name: string; parentId?: string };
 
 export function MediaPoolPanel({
-  assets, folders, fps, onImport, onAddAsset, onCreateFolder, onRenameFolder,
+  assets, folders, fps, onImport, onAddAsset, onPreviewAsset, onCreateFolder, onRenameFolder,
   onDeleteFolder, onMoveAssets, onRenameAsset, onSetFavorite, onRemoveAsset, onRelinkAsset, onAddSolid,
 }: MediaPoolPanelProps) {
   const t = useT();
@@ -341,10 +342,10 @@ export function MediaPoolPanel({
           <div className="cc-asset-thumb-wrap">
             <button
               className="cc-asset-thumb"
-              title={missing.has(asset.id) ? t('点击重新链接') : t('加到时间线：{name}', { name: asset.name })}
+              title={missing.has(asset.id) ? t('点击重新链接') : 'Preview ' + asset.name}
               onClick={() => {
                 if (missing.has(asset.id) && onRelinkAsset) startRelink(asset.id);
-                else onAddAsset(asset);
+                else onPreviewAsset(asset);
               }}
             >
               {view === 'list'
@@ -397,7 +398,7 @@ export function MediaPoolPanel({
               }}
             ><Icon name="more" size={17} /></button>
           </div>
-          <button className="cc-asset-name" title={asset.name} onClick={() => onAddAsset(asset)}>{asset.name}</button>
+          <button className="cc-asset-name" title={asset.name} onClick={() => !missing.has(asset.id) && onPreviewAsset(asset)}>{asset.name}</button>
         </div>)}
         {visible.length === 0 && childFolders.length === 0 && (
           <div className="cc-media-empty">
@@ -414,6 +415,7 @@ export function MediaPoolPanel({
             <div className="cc-asset-menu-backdrop" onClick={() => { setAssetMenu(null); setAssetMenuPos(null); }} />
             <div className="cc-media-popover cc-asset-menu-portal" style={{ top: assetMenuPos.top, left: assetMenuPos.left }}
               onClick={(e) => e.stopPropagation()}>
+              <button type="button" disabled={missing.has(asset.id)} onClick={() => { onAddAsset(asset); setAssetMenu(null); setAssetMenuPos(null); }}> {t('加到时间线')} </button>
               <button type="button" onClick={() => { onSetFavorite(asset.id, !asset.favorite); setAssetMenu(null); setAssetMenuPos(null); }}>
                 {asset.favorite ? t('取消收藏') : t('收藏')}
               </button>

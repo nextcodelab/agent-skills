@@ -1317,3 +1317,16 @@ button, input, select { font: inherit; }
 .cc-clip-label.video { position:absolute; top:4px; left:8px; max-width:min(260px,calc(100% - 16px)); padding:2px 6px; border-radius:4px; background:#090e18b8; color:white; font-weight:500; }
 .cc-clip-wave.on-video { background:#103f37; opacity:1; }
 .cc-clip-wave.on-video path { stroke:#71e6bd; stroke-width:1.5; }
+
+.cc-export-progress { padding: 8px 18px 12px; color: var(--cc-text); }
+.cc-export-progress > div { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 6px; }
+.cc-export-progress progress { display: block; width: 100%; height: 7px; accent-color: var(--cc-accent); }
+
+.cc-preview-stage { position: relative; }
+.cc-source-preview { position: absolute; inset: 0; z-index: 10; display: flex; flex-direction: column; background: var(--cc-bg); }
+.cc-source-preview-header { display: flex; align-items: center; gap: 8px; padding: 8px 12px; color: var(--cc-text); font-size: 12px; }
+.cc-source-preview-header span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
+.cc-source-preview-header button { border: 1px solid var(--cc-border); background: var(--cc-panel); color: var(--cc-text); border-radius: 4px; padding: 4px 8px; cursor: pointer; }
+.cc-source-preview-media { flex: 1; min-height: 0; display: grid; place-items: center; padding: 8px; }
+.cc-source-preview-media video,.cc-source-preview-media img { width: 100%; height: 100%; min-height: 0; object-fit: contain; }
+.cc-source-preview-media audio { max-width: 100%; }

@@ -1,5 +1,6 @@
 // EN 词典(领域分片,键=中文原文)。数据文件,行数上限豁免。
 export default {
+  '导出进度': 'Export progress',
   '导出设置': 'Export Settings',
   '发布工作台': 'Delivery Studio',
   '关闭': 'Close',

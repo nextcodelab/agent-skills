@@ -81,7 +81,7 @@ export function createGenerationJob(
 export function updateGenerationJobProgress(id: string, progress: number): void {
   const job = jobs.get(id);
   if (!job || job.status !== 'running' || !Number.isFinite(progress)) return;
-  job.progress = Math.max(job.progress, Math.min(99, Math.max(0, Math.round(progress)));
+  job.progress = Math.max(job.progress, Math.min(99, Math.max(0, Math.round(progress))));
   job.updatedAt = Date.now();
 }
 

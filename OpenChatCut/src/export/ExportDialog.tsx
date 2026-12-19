@@ -35,17 +35,6 @@ const TABS: Array<{ key: ExportTab; label: string; summary: string; icon: IconNa
 const FPS_OPTIONS = [24, 25, 30, 50, 60];
 const RESOLUTIONS = ['480p', '720p', '1080p'] as const;
 
-function downloadBlob(blob: Blob, filename: string): void {
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = filename;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  URL.revokeObjectURL(url);
-}
-
 export function ExportDialog({ state, projectName, onClose }: ExportDialogProps) {
   const t = useT();
   const [tab, setTab] = useState<ExportTab>('video');
@@ -65,6 +54,7 @@ export function ExportDialog({ state, projectName, onClose }: ExportDialogProps)
   const [includeMg, setIncludeMg] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [progress, setProgress] = useState<number | null>(null);
 
   const mgItems = useMemo(() => state.items.filter((it) => it.kind === 'motion-graphic'), [state.items]);
   const base = sanitizeFileName(projectName, 'export');
@@ -91,20 +81,35 @@ export function ExportDialog({ state, projectName, onClose }: ExportDialogProps)
       body.resolution = resolution;
       if (fps !== state.fps) body.fps = fps;
     }
-    const res = await fetch('/export', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-    if (!res.ok) {
-      const info = (await res.json().catch(() => null)) as { error?: string } | null;
-      throw new Error(info?.error ?? t('导出失败 ({status})', { status: res.status }));
-    }
+    setProgress(0);
+    const res = await fetch('/export/job', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    const submitted = await res.json() as { renderId?: string; error?: string };
+    if (!res.ok || !submitted.renderId) throw new Error(submitted.error ?? t('导出失败 ({status})', { status: res.status }));
     const ext = format === 'audio' ? 'mp3' : useCodec === 'vp8' ? 'webm' : 'mp4';
-    if (res.headers.get('Content-Type')?.includes('application/json')) {
-      const saved = await res.json() as {savedPath: string; sizeBytes: number};
-      void recordExport({name: saved.savedPath.split(/[\\/]/).pop() ?? `${base}.${ext}`, format, codec: useCodec, sizeBytes: saved.sizeBytes, createdAt: Date.now()});
-      return;
+    while (true) {
+      const response = await fetch('/export/job/' + encodeURIComponent(submitted.renderId), { cache: 'no-store' });
+      if (!response.ok) throw new Error(t('导出失败 ({status})', { status: response.status }));
+      const job = await response.json() as {
+        status: 'queued' | 'running' | 'succeeded' | 'failed'; progress: number; error?: string;
+        result?: { path: string; savedPath?: string; sizeBytes?: number };
+      };
+      setProgress(Math.max(0, Math.min(100, job.progress)));
+      if (job.status === 'failed') throw new Error(job.error ?? t('导出失败'));
+      if (job.status === 'succeeded') {
+        if (!job.result) throw new Error(t('导出失败'));
+        if (!job.result.savedPath) {
+          const link = document.createElement('a');
+          link.href = job.result.path;
+          link.download = `${base}.${ext}`;
+          document.body.appendChild(link);
+          link.click();
+          link.remove();
+        }
+        void recordExport({ name: job.result.savedPath?.split(/[\\/]/).pop() ?? `${base}.${ext}`, format, codec: useCodec, sizeBytes: job.result.sizeBytes, createdAt: Date.now() });
+        return;
+      }
+      await new Promise(resolve => setTimeout(resolve, 750));
     }
-    const blob = await res.blob();
-    downloadBlob(blob, `${base}.${ext}`);
-    void recordExport({ name: `${base}.${ext}`, format, codec: useCodec, sizeBytes: blob.size, createdAt: Date.now() });
   };
 
   /** MG动画:逐个渲 ProRes 4444 alpha .mov(复用单片段导出管线)。 */
@@ -154,6 +159,7 @@ export function ExportDialog({ state, projectName, onClose }: ExportDialogProps)
       setError(err instanceof Error ? err.message : t('导出失败'));
     } finally {
       setBusy(null);
+      setProgress(null);
     }
   };
 
@@ -289,6 +295,12 @@ export function ExportDialog({ state, projectName, onClose }: ExportDialogProps)
               {error && <p className="cc-export-error">{error}</p>}
             </div>
 
+            {busy && progress !== null && (
+              <div className="cc-export-progress" role="progressbar" aria-label={t('导出进度')} aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress}>
+                <div><span>{t('导出进度')}</span><strong>{Math.round(progress)}%</strong></div>
+                <progress max={100} value={progress} />
+              </div>
+            )}
             <footer className="cc-export-footer">
               <div className="cc-export-output">
                 <span>{t('即将生成')}</span>

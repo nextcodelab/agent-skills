@@ -4,7 +4,7 @@ import { theme } from '../theme';
 import { TimelineComposition } from '../editor/TimelineComposition';
 import { STICKERS, type StickerName } from '../editor/stickers';
 import { PreviewSelectionOverlay } from './PreviewSelectionOverlay';
-import { timelineDuration, type ClipTransform, type TimelineState } from '../editor/types';
+import { timelineDuration, type ClipTransform, type TimelineState, type MediaAsset } from '../editor/types';
 import { canvasRegionRef, emitSelectionRef, regionFromDrag, useSelectionRefMode } from '../agent/selection-refs';
 import { CaptionPreviewEditor } from '../captions/CaptionPreviewEditor';
 import type { CaptionsData } from '../captions/types';
@@ -14,6 +14,8 @@ import { useT } from '../i18n/locale';
 const SHARED_AUDIO_TAGS = 32;
 
 interface PreviewPanelProps {
+  sourceAsset?: MediaAsset | null;
+  onCloseSource?: () => void;
   state: TimelineState;
   playerRef: RefObject<PlayerRef | null>;
   onImport: (file: File) => Promise<void>;
@@ -29,8 +31,16 @@ interface PreviewPanelProps {
   onEditText?: (id: string, text: string) => void;
 }
 
-export const PreviewPanel = memo(function PreviewPanel({ state, playerRef, onImport, onUpdateCaptions, onSeedChat, onTransformItem, onSelectItem, onToggleInspector, inspectorOpen, onAddText, onAddSticker, onEditText }: PreviewPanelProps) {
+export const PreviewPanel = memo(function PreviewPanel({ sourceAsset, onCloseSource, state, playerRef, onImport, onUpdateCaptions, onSeedChat, onTransformItem, onSelectItem, onToggleInspector, inspectorOpen, onAddText, onAddSticker, onEditText }: PreviewPanelProps) {
   const t = useT();
+  useEffect(() => {
+    const player = playerRef.current;
+    if (!player || !sourceAsset || !onCloseSource) return;
+    const close = () => onCloseSource();
+    player.addEventListener('play', close);
+    return () => player.removeEventListener('play', close);
+  }, [playerRef, sourceAsset, onCloseSource]);
+
   const duration = timelineDuration(state);
   const inputRef = useRef<HTMLInputElement>(null);
   const stageRef=useRef<HTMLDivElement>(null);
@@ -103,6 +113,18 @@ export const PreviewPanel = memo(function PreviewPanel({ state, playerRef, onImp
         // / loop) because the preview is a canvas, not an exposed HTML5 video element.
         onContextMenu={(event) => event.preventDefault()}
         onDragOver={(event) => event.preventDefault()} onDrop={(event) => { event.preventDefault(); void importFiles(event.dataTransfer.files); }}>
+        {sourceAsset && <div className="cc-source-preview" key={sourceAsset.id}>
+          <div className="cc-source-preview-header">
+            <span title={sourceAsset.name}>Source · {sourceAsset.name}</span>
+            <button type="button" onClick={onCloseSource}>Timeline</button>
+          </div>
+          <div className="cc-source-preview-media">
+            {sourceAsset.kind === 'video' ? <video src={sourceAsset.src} controls autoPlay playsInline />
+              : sourceAsset.kind === 'audio' ? <audio src={sourceAsset.src} controls autoPlay />
+              : ['image','gif','svg'].includes(sourceAsset.kind) ? <img src={sourceAsset.src} alt={sourceAsset.name} />
+              : <span>{sourceAsset.name}</span>}
+          </div>
+        </div>}
         {state.items.length === 0 ? (
           <>
             <input ref={inputRef} type="file" accept="video/*,image/*,audio/*" multiple hidden onChange={(event) => { if (event.target.files) void importFiles(event.target.files); event.target.value = ''; }} />

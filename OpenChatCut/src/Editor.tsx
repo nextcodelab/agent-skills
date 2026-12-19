@@ -132,6 +132,7 @@ export default function Editor({ initial, project, onHome, onRename }: EditorPro
   useExternalAgentBridge(agentCtx, project.id, playerRef);
 
   // a pending proposal's draft result, previewed in the player (null = committed)
+  const [sourceAsset, setSourceAsset] = useState<MediaAsset | null>(null);
   const [previewState, setPreviewState] = useState<TimelineState | null>(null);
   // library「用 AI 生成」→ prefill the chat composer (nonce forces re-seed of the same text)
   const [chatSeed, setChatSeed] = useState<{ text: string; nonce: number; pin?: import('./agent/editPin').EditPin; reference?: AgentReference } | null>(null);
@@ -397,7 +398,7 @@ export default function Editor({ initial, project, onHome, onRename }: EditorPro
           const localAsset={id,name,kind,src,durationInFrames,width,height};
           commands.addAsset(localAsset);
           return localAsset;
-        }} templates={allTemplates} transitions={state.transitions ?? []} fxDefs={state.fxDefs ?? {}} onAddTemplate={addTemplate} onAddAudio={(a) => commands.addAudio(a)} playerRef={playerRef} fps={state.fps} items={state.items} trackOptions={trackOptions} captions={state.captions ?? null} onSetCaptions={commands.setCaptions} onUpdateCaptions={commands.updateCaptions} onSetItemTranscript={commands.setItemTranscript} onToggleWord={commands.toggleWord} onCleanScript={commands.cleanScript} onSetGapCap={commands.setGapCap} onSetTranscriptPlayOrder={commands.setTranscriptPlayOrder} onReorderTrackItems={commands.reorderTrackItems} onClearEdits={commands.clearEdits} assets={state.assets ?? []} mediaFolders={doc.mediaFolders} onImportMedia={importToPool} onAddMediaItem={(asset) => commands.addMediaItem(asset)} onCreateMediaFolder={commands.createMediaFolder} onRenameMediaFolder={commands.renameMediaFolder} onDeleteMediaFolder={commands.deleteMediaFolder} onMoveMediaAssets={commands.moveMediaAssets} onRenameMediaAsset={commands.renameMediaAsset} onSetMediaAssetFavorite={commands.setMediaAssetFavorite} onRemoveMediaAsset={commands.removeMediaAsset}
+        }} templates={allTemplates} transitions={state.transitions ?? []} fxDefs={state.fxDefs ?? {}} onAddTemplate={addTemplate} onAddAudio={(a) => commands.addAudio(a)} playerRef={playerRef} fps={state.fps} items={state.items} trackOptions={trackOptions} captions={state.captions ?? null} onSetCaptions={commands.setCaptions} onUpdateCaptions={commands.updateCaptions} onSetItemTranscript={commands.setItemTranscript} onToggleWord={commands.toggleWord} onCleanScript={commands.cleanScript} onSetGapCap={commands.setGapCap} onSetTranscriptPlayOrder={commands.setTranscriptPlayOrder} onReorderTrackItems={commands.reorderTrackItems} onClearEdits={commands.clearEdits} assets={state.assets ?? []} mediaFolders={doc.mediaFolders} onImportMedia={importToPool} onAddMediaItem={(asset) => { setSourceAsset(null); commands.addMediaItem(asset); }} onPreviewMedia={asset => { playerRef.current?.pause(); setSourceAsset(asset); }} onCreateMediaFolder={commands.createMediaFolder} onRenameMediaFolder={commands.renameMediaFolder} onDeleteMediaFolder={commands.deleteMediaFolder} onMoveMediaAssets={commands.moveMediaAssets} onRenameMediaAsset={commands.renameMediaAsset} onSetMediaAssetFavorite={commands.setMediaAssetFavorite} onRemoveMediaAsset={commands.removeMediaAsset}
           onRelinkMediaAsset={(id, next) => commands.relinkMediaAsset(id, next)}
           onAddSolid={() => commands.addSolidItem({ startFrame: getPlayhead() })}
           onUseTemplateAI={useTemplateAI}
@@ -438,7 +439,7 @@ export default function Editor({ initial, project, onHome, onRename }: EditorPro
         <Divider onResize={(dx) => setLibW((w) => clamp(w + dx, ASSETS_MIN_W, Math.max(ASSETS_MIN_W, viewportW - (chatCollapsed ? 46 : chatW) - CANVAS_MIN_W - SPLITTER_TOTAL_W)))} />
       </div>
       <div className="cc-preview-workspace" style={{ gridColumn: 5, gridRow: 2, '--cc-inspector-width':inspectorWidth+'px' } as React.CSSProperties}>
-        <PreviewPanel state={previewState ?? state} playerRef={playerRef} onImport={importToCanvas}
+        <PreviewPanel sourceAsset={sourceAsset} onCloseSource={() => setSourceAsset(null)} state={previewState ?? state} playerRef={playerRef} onImport={importToCanvas}
           onToggleInspector={()=>setInspectorOpen(v=>!v)} inspectorOpen={inspectorOpen}
           onSelectItem={previewState?undefined:id=>{if(id&&id!==stateRef.current.selectedId)setInspectorOpen(true);commands.selectItem(id);}}
           onTransformItem={previewState ? undefined : (id, patch, localFrame) => {
