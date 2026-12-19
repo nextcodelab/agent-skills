@@ -419,6 +419,7 @@ export default function Editor({ initial, project, onHome, onRename }: EditorPro
       </div>
       <div style={{ gridColumn: 5, gridRow: 2, display: 'flex', flexDirection: 'column', minHeight: 0, minWidth: 0, overflow: 'hidden' }}>
         <PreviewPanel state={previewState ?? state} playerRef={playerRef} onImport={importToCanvas}
+          onTransformItem={previewState ? undefined : (id, patch) => commands.setItemTransform(id, patch)}
           onUpdateCaptions={previewState ? undefined : commands.updateCaptions}
           onSeedChat={(text) => setChatSeed({ text, nonce: Date.now() })} />
         {selectedItem && (
