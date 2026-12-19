@@ -20,7 +20,9 @@ function progress(args:Record<string,unknown>){
     line.style.width='38%';
     line.animate([{transform:'translateX(-100%)'},{transform:'translateX(265%)'}],{duration:1200,iterations:Infinity,easing:'ease-in-out'});
   }
-  setTimeout(()=>node.remove(),phase==='working'?90000:4000);
+  // Keep active work visible until the operation actually finishes. Do not let
+  // an old completion timer remove a newer operation's status.
+  if(phase!=='working')setTimeout(()=>{if(node.isConnected)node.remove();},4000);
 }
 const transcriptTool={name:'attach_local_captions',description:'Attach local transcript words [startMs,endMs,text] to one clip and enable editable word highlights. Requires empty transcript and captions.',input_schema:{type:'object',properties:{timelineId:{type:'string'},clipId:{type:'string'},words:{type:'array',items:{type:'array'}}},required:['timelineId','clipId','words']}};
 function attachCaptions(ctx:AgentContext,args:Record<string,unknown>){
@@ -155,8 +157,17 @@ async function executeExternalCall(
       const frame=player.current?.getCurrentFrame()??0;
       return sendResult(call.id,true,{frame,mimeType:capture.mimeType,width:capture.width,height:capture.height,__images:[{base64:capture.base64,mimeType:capture.mimeType,frame}]});
     }
-    const autoStatus=!document.getElementById('cc-edit-progress') && ['edit_item','add_title_layers','attach_local_captions','overlay_clip_text','split_item','edit_captions'].includes(call.name);
-    if(autoStatus)progress({message:'Applying timeline edit…',phase:'working'});
+    // Every mutating MCP command reports its real lifecycle in the footer.
+    // Read-only calls do not claim to edit the project.
+    const readOnly = new Set(['read_timeline','get_project','get_item','list_items','list_assets','list_tracks','inspect_item','get_timeline','get_media_info']);
+    const autoStatus = !readOnly.has(call.name);
+    const actionLabel: Record<string,string> = {
+      split_item:'Splitting clip',edit_item:'Editing clip',add_title_layers:'Adding animated titles',
+      overlay_clip_text:'Applying text overlay',attach_local_captions:'Adding captions',
+      edit_captions:'Editing captions',add_media_item:'Adding media',add_transition:'Applying transition',
+      add_effect:'Applying effect',set_item_keyframe:'Applying animation',
+    };
+    if(autoStatus)progress({message:(actionLabel[call.name]??call.name.replace(/_/g,' '))+'…',phase:'working'});
     const before=ctx.getState();
     const timelineId=ctx.getDoc().activeTimelineId;
     const result = call.name===transcriptTool.name ? attachCaptions(ctx,call.arguments) : call.name===layersTool.name ? addLayers(ctx,call.arguments) : call.name === titleTool.name ? overlay(ctx,call.arguments) : await executeTool(call.name, call.arguments, ctx);
@@ -167,10 +178,10 @@ async function executeExternalCall(
       requestAnimationFrame(()=>showEdits(before,after));
     }
     await saveProject(projectId, ctx.getDoc());
-    if(autoStatus)progress({message:'Timeline updated',phase:'done'});
+    if(autoStatus)progress({message:(actionLabel[call.name]??call.name.replace(/_/g,' '))+' complete',phase:'done'});
     await sendResult(call.id, true, result);
   } catch (error) {
-    if(document.getElementById('cc-edit-progress'))progress({message:'Edit failed. Check agent chat.',phase:'error'});
+    if(document.getElementById('cc-edit-progress'))progress({message:call.name.replace(/_/g,' ')+' failed. Check agent chat.',phase:'error'});
     await sendResult(call.id, false, error instanceof Error ? error.message : String(error));
   }
 }
