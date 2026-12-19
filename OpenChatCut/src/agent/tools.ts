@@ -1,5 +1,6 @@
 import Anthropic from '@anthropic-ai/sdk';
 import type { AgentContext } from './context';
+import { CLIP_TOOL_SCHEMAS, executeClipTool } from './tools/clip-controls';
 import { ASPECT_PRESETS, defaultTrackId, resolveTrackId, timelineTrackIds, trackAlias, trackKind, type AspectFit, type MediaAsset } from '../editor/types';
 import { compileTemplate } from '../template-host';
 import { createMessage, MODEL } from './client';
@@ -52,6 +53,7 @@ import { withProgressTargets, execUploadProgress, execVisualAnalysisProgress } f
 // one executes against the EditorCore command layer (tool == command). The
 // shape is Claude's Messages API tool-use, `strict`-exact.
 export const TOOL_SCHEMAS: Anthropic.Tool[] = [
+  ...CLIP_TOOL_SCHEMAS,
   {
     name: 'read_timeline',
     description: 'Read the current timeline: fps and every clip (id, track, name, startFrame, durationInFrames, props). Call this first to see current state before editing.',
@@ -134,7 +136,7 @@ export const TOOL_SCHEMAS: Anthropic.Tool[] = [
   },
   {
     name: 'split_item',
-    description: 'Split a clip into two at the given absolute frame.',
+    description: 'Split a clip at an absolute timeline frame strictly inside it. Returns leftItemId and rightItemId for subsequent precise editing.',
     input_schema: { type: 'object', properties: { itemId: { type: 'string' }, atFrame: { type: 'number' } }, required: ['itemId', 'atFrame'] },
   },
   {
@@ -342,11 +344,17 @@ type Args = Record<string, unknown>;
 function findItem(ctx: AgentContext, itemId: unknown) {
   const id = String(itemId ?? '');
   const items = ctx.getState().items;
-  return items.find((it) => it.id === id || it.id.startsWith(id)) ?? null;
+  if (!id) return null;
+  const exact = items.find(it => it.id === id);
+  if (exact) return exact;
+  const matches = items.filter(it => it.id.startsWith(id));
+  return matches.length === 1 ? matches[0] : null;
 }
 
 // Execute a tool call against the live editor. Returns a JSON-serializable result.
 export async function executeTool(name: string, args: Args, ctx: AgentContext): Promise<unknown> {
+  const clipResult = executeClipTool(name, args, ctx);
+  if (clipResult !== undefined) return clipResult;
   if (name === 'ToolSearch') {
     const q = String(args.query ?? '').trim().toLowerCase();
     if (!q) return { error: 'query is required', results: [] };
@@ -428,11 +436,15 @@ export async function executeTool(name: string, args: Args, ctx: AgentContext): 
     case 'read_timeline': {
       const s = ctx.getState();
       return {
-        fps: s.fps,
-        tracks: timelineTrackIds(s).map((id) => ({ id, alias: trackAlias(s, id), trackType: trackKind(s, id) })),
+        fps: s.fps, width: s.width, height: s.height, timelineId: ctx.getDoc().activeTimelineId, selectedId: s.selectedId,
+        tracks: timelineTrackIds(s).map((id) => ({ id, alias: trackAlias(s, id), trackType: trackKind(s, id), name: s.tracks?.[id]?.name, locked: !!s.tracks?.[id]?.locked, hidden: !!s.tracks?.[id]?.hidden })),
         items: s.items.map((it) => ({
           id: it.id, trackId: it.track, track: trackAlias(s, it.track), name: it.name,
           startFrame: it.startFrame, durationInFrames: it.durationInFrames, props: it.props,
+          kind: it.kind, endFrameExclusive: it.startFrame + it.durationInFrames,
+          transform: it.transform ?? {}, keyframes: it.keyframes ?? {}, filters: it.filters ?? {},
+          playbackRate: it.playbackRate ?? 1, srcInFrame: it.srcInFrame ?? 0,
+          fadeInFrames: it.fadeInFrames ?? 0, fadeOutFrames: it.fadeOutFrames ?? 0,
           // library-facing fields (read_project track-fx / transitions)
           zoom: it.zoom ?? null,
           effects: (it.effects ?? []).map((e) => ({ effectId: e.id, assetId: e.assetId, overrides: e.overrides ?? {} })),
@@ -475,22 +487,26 @@ export async function executeTool(name: string, args: Args, ctx: AgentContext): 
     }
     case 'update_item_props': {
       const it = findItem(ctx, args.itemId);
-      if (!it) return { error: `no item ${args.itemId}` };
+      if (!it) return { error: `No unique item matching ${args.itemId}` };
+      if (ctx.getState().tracks?.[it.track]?.locked) return { error: 'Track is locked' };
       ctx.commands.updateItemProps(it.id, (args.props ?? {}) as Args);
       return { ok: true, itemId: it.id, updated: Object.keys((args.props ?? {}) as Args) };
     }
     case 'move_item': {
       const it = findItem(ctx, args.itemId);
-      if (!it) return { error: `no item ${args.itemId}` };
+      if (!it) return { error: `No unique item matching ${args.itemId}` };
+      if (ctx.getState().tracks?.[it.track]?.locked) return { error: 'Track is locked' };
       const kind = it.kind === 'audio' ? 'audio' : 'video';
       const track = args.track === undefined ? undefined : resolveTrackId(ctx.getState(), args.track, kind);
       if (args.track !== undefined && !track) return { error: `no compatible track ${args.track}` };
+      if (track && ctx.getState().tracks?.[track]?.locked) return { error: 'Destination track is locked' };
       ctx.commands.moveItem(it.id, { track: track ?? undefined, startFrame: args.startFrame as number });
       return { ok: true, itemId: it.id };
     }
     case 'set_item_timing': {
       const it = findItem(ctx, args.itemId);
-      if (!it) return { error: `no item ${args.itemId}` };
+      if (!it) return { error: `No unique item matching ${args.itemId}` };
+      if (ctx.getState().tracks?.[it.track]?.locked) return { error: 'Track is locked' };
       if (args.startFrame !== undefined || args.durationInFrames !== undefined) {
         ctx.commands.setItemTiming(it.id, {
           startFrame: args.startFrame as number,
@@ -516,7 +532,8 @@ export async function executeTool(name: string, args: Args, ctx: AgentContext): 
     }
     case 'duplicate_item': {
       const it = findItem(ctx, args.itemId);
-      if (!it) return { error: `no item ${args.itemId}` };
+      if (!it) return { error: `No unique item matching ${args.itemId}` };
+      if (ctx.getState().tracks?.[it.track]?.locked) return { error: 'Track is locked' };
       ctx.commands.duplicateItem(it.id);
       return { ok: true, duplicated: it.name };
     }
@@ -588,18 +605,23 @@ export async function executeTool(name: string, args: Args, ctx: AgentContext): 
     }
     case 'remove_item': {
       const it = findItem(ctx, args.itemId);
-      if (!it) return { error: `no item ${args.itemId}` };
+      if (!it) return { error: `No unique item matching ${args.itemId}` };
+      if (ctx.getState().tracks?.[it.track]?.locked) return { error: 'Track is locked' };
       if (args.ripple === true) ctx.commands.rippleDeleteItem(it.id); // close the gap
       else ctx.commands.removeItem(it.id);
       return { ok: true, removed: it.name, ripple: args.ripple === true };
     }
     case 'split_item': {
       const it = findItem(ctx, args.itemId);
-      if (!it) return { error: `no item ${args.itemId}` };
-      ctx.commands.splitItem(it.id, Number(args.atFrame));
-      return { ok: true, itemId: it.id };
+      if (!it) return { error: `No unique item matching ${args.itemId}` };
+      if (ctx.getState().tracks?.[it.track]?.locked) return { error: 'Track is locked' };
+      const atFrame = args.atFrame;
+      if (typeof atFrame !== 'number' || !Number.isInteger(atFrame) || atFrame <= it.startFrame || atFrame >= it.startFrame + it.durationInFrames) return { error: 'Split frame must be strictly inside the clip' };
+      const rightItemId = ctx.commands.splitItem(it.id, atFrame);
+      return { ok: true, itemId: it.id, leftItemId: it.id, rightItemId, atFrame };
     }
     default:
       return { error: `unknown tool ${name}` };
   }
 }
+

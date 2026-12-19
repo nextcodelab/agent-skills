@@ -15,7 +15,8 @@ import { Divider } from './components/Divider';
 import { DesignStylePanel } from './components/settings/DesignStylePanel';
 import { VersionHistory } from './components/VersionHistory';
 import { usePersistedState } from './hooks/usePersistedState';
-import { useEditor } from './editor/store';
+import { useEditor, type AtomicAction } from './editor/store';
+import type { ClipTransform } from './editor/types';
 import type { ProjectDoc, TimelineState } from './editor/types';
 import { timelineTrackIds, trackAlias, trackKind } from './editor/types';
 import { TEMPLATES } from './editor/initial';
@@ -423,7 +424,20 @@ export default function Editor({ initial, project, onHome, onRename }: EditorPro
       </div>
       <div style={{ gridColumn: 5, gridRow: 2, display: 'flex', flexDirection: 'column', minHeight: 0, minWidth: 0, overflow: 'hidden' }}>
         <PreviewPanel state={previewState ?? state} playerRef={playerRef} onImport={importToCanvas}
-          onTransformItem={previewState ? undefined : (id, patch) => commands.setItemTransform(id, patch)}
+          onTransformItem={previewState ? undefined : (id, patch, localFrame) => {
+            const item = state.items.find(it => it.id === id);
+            if (!item || state.tracks?.[item.track]?.locked || localFrame < 0 || localFrame >= item.durationInFrames) return;
+            const actions: AtomicAction[] = [];
+            const staticPatch: ClipTransform = {};
+            for (const prop of ['x', 'y', 'scale', 'rotation'] as const) {
+              const value = patch[prop];
+              if (value === undefined) continue;
+              if (item.keyframes?.[prop]?.length) actions.push({ type: 'setKeyframe', id, prop, frame: localFrame, value });
+              else staticPatch[prop] = value;
+            }
+            if (Object.keys(staticPatch).length) actions.push({ type: 'setTransform', id, patch: staticPatch });
+            commands.batch(actions, 'Transform clip');
+          }}
           onAddText={previewState ? undefined : () => commands.addTextClip({ startFrame: Math.round(playerRef.current?.getCurrentFrame() ?? 0), durationInFrames: state.fps * 3 })}
           onEditText={previewState ? undefined : (id, text) => commands.updateItemProps(id, { text })}
           onUpdateCaptions={previewState ? undefined : commands.updateCaptions}
@@ -519,4 +533,5 @@ export default function Editor({ initial, project, onHome, onRename }: EditorPro
     </div>
   );
 }
+
 

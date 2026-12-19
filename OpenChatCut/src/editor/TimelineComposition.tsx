@@ -1,4 +1,4 @@
-import { AbsoluteFill, Audio, Img, OffthreadVideo, Sequence, getRemotionEnvironment, useCurrentFrame } from 'remotion';
+import { AbsoluteFill, Audio, Img, OffthreadVideo, Sequence, getRemotionEnvironment, useCurrentFrame, useVideoConfig } from 'remotion';
 import { compileTemplate } from '../template-host';
 import { CaptionsLayer } from '../captions/CaptionsLayer';
 import { GlTransition } from '../gl/GlTransition';
@@ -271,7 +271,19 @@ function TextLayer({ item, canvasW, canvasH, fit }: { item: TimelineItem; canvas
   const dh = item.height ?? 1080;
   const scale = fit === 'cover' ? Math.max(canvasW / dw, canvasH / dh) : Math.min(canvasW / dw, canvasH / dh);
   const p = item.props ?? {};
-  const text = String(p.text ?? 'Text');
+  const frame = useCurrentFrame();
+  const { fps } = useVideoConfig();
+  const animationFrames = Math.max(1, Math.min(Math.round(fps * 0.5), Math.floor(item.durationInFrames / 2)));
+  const enter = Math.min(1, frame / animationFrames);
+  const exit = Math.min(1, Math.max(0, (item.durationInFrames - 1 - frame) / animationFrames));
+  const ease = 1 - Math.pow(1 - enter, 3);
+  const anim = p.entrance;
+  const outro = p.exit;
+  const rawText = String(p.text ?? 'Text');
+  const text = anim === 'typewriter' ? Array.from(rawText).slice(0, Math.ceil(Array.from(rawText).length * enter)).join('') : rawText;
+  const opacity = (anim === 'fade' ? enter : 1) * (outro === 'fade' ? exit : 1);
+  const shift = (anim === 'slide' ? (1 - ease) * 120 : 0) - (outro === 'slide' ? (1 - exit) * 120 : 0);
+  const zoom = (anim === 'zoom' ? 0.65 + 0.35 * ease : 1) * (outro === 'zoom' ? 0.65 + 0.35 * exit : 1);
   const fontSize = Number(p.fontSize ?? 96);
   const color = String(p.color ?? '#ffffff');
   const fontWeight = Number(p.fontWeight ?? 700);
@@ -280,7 +292,7 @@ function TextLayer({ item, canvasW, canvasH, fit }: { item: TimelineItem; canvas
   return (
     <AbsoluteFill style={{ justifyContent: 'center', alignItems: 'center', overflow: 'hidden' }}>
       <div style={{ width: dw, height: dh, flexShrink: 0, transform: `scale(${scale})`, display: 'flex', alignItems: 'center', justifyContent: justify, padding: '0 96px', boxSizing: 'border-box' }}>
-        <div style={{ color, fontSize, fontWeight, textAlign: align, width: '100%', fontFamily: 'system-ui, -apple-system, sans-serif', textShadow: '0 3px 16px rgba(0,0,0,0.55)', whiteSpace: 'pre-wrap', lineHeight: 1.2 }}>{text}</div>
+        <div style={{ color, fontSize, fontWeight, textAlign: align, width: '100%', fontFamily: String(p.fontFamily ?? 'system-ui, -apple-system, sans-serif'), textShadow: p.shadow === false ? 'none' : '0 3px 16px rgba(0,0,0,0.55)', WebkitTextStroke: `${Number(p.strokeWidth ?? 0)}px ${String(p.strokeColor ?? '#000000')}`, paintOrder: 'stroke fill', opacity, transform: `translateY(${shift}px) scale(${zoom})`, whiteSpace: 'pre-wrap', lineHeight: 1.2 }}>{text}</div>
       </div>
     </AbsoluteFill>
   );
@@ -443,3 +455,4 @@ export function TimelineComposition({ state, transparent }: { state: TimelineSta
     </AbsoluteFill>
   );
 }
+

@@ -165,12 +165,16 @@ async function executeExternalCall(
       split_item:'Splitting clip',edit_item:'Editing clip',add_title_layers:'Adding animated titles',
       overlay_clip_text:'Applying text overlay',attach_local_captions:'Adding captions',
       edit_captions:'Editing captions',add_media_item:'Adding media',add_transition:'Applying transition',
-      add_effect:'Applying effect',set_item_keyframe:'Applying animation',
+      add_effect:'Applying effect',set_item_keyframe:'Applying animation',animate_clip:'Applying animation',
+      set_clip_transform:'Transforming clip',add_text_clip:'Adding editable text',
     };
     if(autoStatus)progress({message:(actionLabel[call.name]??call.name.replace(/_/g,' '))+'…',phase:'working'});
     const before=ctx.getState();
     const timelineId=ctx.getDoc().activeTimelineId;
     const result = call.name===transcriptTool.name ? attachCaptions(ctx,call.arguments) : call.name===layersTool.name ? addLayers(ctx,call.arguments) : call.name === titleTool.name ? overlay(ctx,call.arguments) : await executeTool(call.name, call.arguments, ctx);
+    if(result && typeof result === 'object' && ('error' in result && result.error || 'ok' in result && result.ok === false)) {
+      throw Error('error' in result ? String(result.error) : 'The editor rejected this command');
+    }
     if(call.name==='read_timeline') return sendResult(call.id,true,result);
     await nextPaint();
     if(timelineId===ctx.getDoc().activeTimelineId){
@@ -221,5 +225,6 @@ export function useExternalAgentBridge(ctx: AgentContext, projectId: string, pla
     return () => { delete document.documentElement.dataset.editorId; controller.abort(); document.getElementById('cc-edit-progress')?.remove(); };
   }, [projectId]);
 }
+
 
 

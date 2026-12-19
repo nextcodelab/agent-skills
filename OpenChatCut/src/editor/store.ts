@@ -1,6 +1,6 @@
 import { useMemo, useReducer, useRef } from 'react';
 import type { AspectFit, ClipEffect, ClipFilters, ClipTransform, DesignStyle, KeyframeEasing, KeyframeProp, Marker, MediaAsset, ProjectDoc, Timeline, TimelineState, TrackFlags, TrackId, TrackKind, TrackUpdate, TransitionItem, TransitionType, Watermark, ZoomEffect } from './types';
-import { activeEditorState, activeTimeline, defaultTrackId, resolveTrackId } from './types';
+import { activeEditorState, activeTimeline, defaultTrackId, resolveTrackId, timelineTrackIds, trackKind } from './types';
 import type { Tpl } from '../types';
 import type { AudioAsset } from '../audio/library';
 import type { CaptionsData } from '../captions/types';
@@ -41,7 +41,7 @@ export interface EditorCommands {
   relinkMediaAsset: (id: string, next: { src: string; name?: string; durationInFrames?: number; width?: number; height?: number; kind?: MediaAsset['kind'] }) => void;
   /** Solid-color item on a video track. */
   addSolidItem: (at?: { track?: TrackId; startFrame?: number; durationInFrames?: number; color?: string; name?: string }) => void;
-  addTextClip: (at?: { track?: TrackId; startFrame?: number; durationInFrames?: number; ripple?: boolean }) => void;
+  addTextClip: (at?: { track?: TrackId; startFrame?: number; durationInFrames?: number; ripple?: boolean; props?: Record<string, unknown> }) => string;
   updateItemProps: (id: string, patch: Record<string, unknown>) => void;
   moveItem: (id: string, to: { track?: TrackId; startFrame?: number }) => void;
   setItemTiming: (id: string, timing: { startFrame?: number; durationInFrames?: number; srcInFrame?: number; ripple?: boolean }) => void;
@@ -74,7 +74,7 @@ export interface EditorCommands {
   removeItem: (id: string) => void;
   /** ripple delete: remove a clip AND close the gap (shift later same-track clips left) */
   rippleDeleteItem: (id: string) => void;
-  splitItem: (id: string, atFrame: number) => void;
+  splitItem: (id: string, atFrame: number) => string;
   clearTimeline: () => void;
   setAspect: (width: number, height: number, fit?: AspectFit) => void;
   toggleTrackFlag: (track: TrackId, flag: 'hidden' | 'muted' | 'collapsed' | 'locked') => void;
@@ -272,22 +272,31 @@ function buildCommands(dispatch: ProjectDispatch, getDoc: () => ProjectDoc): Edi
             volume: 1,
           },
         }),
-      addTextClip: (at) =>
-        dispatch({
-          type: 'add',
-          startFrame: at?.startFrame,
-          ripple: at?.ripple,
-          item: {
-            id: uid('item'),
-            track: pickTrack(at?.track ?? 'V2', 'video'), // titles default to the top video track
-            durationInFrames: at?.durationInFrames ?? 90,
-            kind: 'text',
-            name: 'Text',
-            width: 1920,
-            height: 1080,
-            props: { text: 'Double-click to edit text', fontSize: 96, color: '#ffffff', fontWeight: 700, align: 'center' },
-          },
-        }),
+      addTextClip: (at) => {
+        const state = activeTimeline(getDoc());
+        const duration = at?.durationInFrames ?? state.fps * 3;
+        const start = at?.startFrame;
+        const actions: AtomicAction[] = [];
+        let track = at?.track ? resolveTrackId(state, at.track, 'video') : null;
+        if (!track) {
+          track = timelineTrackIds(state).find(id => trackKind(state, id) === 'video' &&
+            state.tracks?.[id]?.name === 'Text' && !state.tracks?.[id]?.locked && !state.tracks?.[id]?.hidden &&
+            !state.items.some(it => it.track === id && (it.kind !== 'text' ||
+              (start !== undefined && start < it.startFrame + it.durationInFrames && start + duration > it.startFrame)))) ?? null;
+        }
+        if (!track) {
+          track = uid('track');
+          actions.push({ type: 'track.create', track: { id: track, kind: 'video', name: 'Text' } });
+        }
+        const id = uid('item');
+        actions.push({
+          type: 'add', startFrame: start, ripple: at?.ripple,
+          item: { id, track, durationInFrames: duration, kind: 'text', name: 'Text', width: 1920, height: 1080,
+            props: { text: 'Double-click to edit text', fontSize: 96, color: '#ffffff', fontWeight: 700, align: 'center', ...at?.props } },
+        });
+        dispatch({ type: 'batch', actions, label: 'Add text' });
+        return id;
+      },
       addAsset: (asset) => dispatch({ type: 'addAsset', asset }),
       addMediaItem: (asset, at) => {
         const item = asset.kind === 'motion-graphic'
@@ -370,7 +379,11 @@ function buildCommands(dispatch: ProjectDispatch, getDoc: () => ProjectDoc): Edi
       duplicateItem: (id) => dispatch({ type: 'duplicate', id, newId: uid('item') }),
       removeItem: (id) => dispatch({ type: 'remove', id }),
       rippleDeleteItem: (id) => dispatch({ type: 'remove', id, ripple: true }),
-      splitItem: (id, atFrame) => dispatch({ type: 'split', id, atFrame, newId: uid('item') }),
+      splitItem: (id, atFrame) => {
+        const newId = uid('item');
+        dispatch({ type: 'split', id, atFrame, newId });
+        return newId;
+      },
       clearTimeline: () => dispatch({ type: 'clear' }),
       setAspect: (width, height, fit) => dispatch({ type: 'setCanvas', width, height, fit }),
       toggleTrackFlag: (track, flag) => dispatch({ type: 'toggleTrack', track, flag }),
@@ -449,3 +462,4 @@ export function makeDraft(base: ProjectDoc): DraftEngine {
 export function replayActions(base: ProjectDoc, actions: AnyAction[]): ProjectDoc {
   return actions.reduce((d, a) => projectReduce(d, a), base);
 }
+

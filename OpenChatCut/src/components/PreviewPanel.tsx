@@ -2,6 +2,7 @@ import { memo, useEffect, useRef, useState, type CSSProperties, type RefObject }
 import { Player, type CallbackListener, type PlayerRef } from '@remotion/player';
 import { theme } from '../theme';
 import { TimelineComposition } from '../editor/TimelineComposition';
+import { sampleKeyframes } from '../editor/keyframes';
 import { timelineDuration, type ClipTransform, type TimelineItem, type TimelineState } from '../editor/types';
 import { canvasRegionRef, emitSelectionRef, regionFromDrag, useSelectionRefMode } from '../agent/selection-refs';
 import { CaptionPreviewEditor } from '../captions/CaptionPreviewEditor';
@@ -18,7 +19,7 @@ interface PreviewPanelProps {
   /** 画布字幕直编(选中框+浮动工具条)。未传(如提案预览态)则只读。 */
   onUpdateCaptions?: (patch: Partial<CaptionsData>) => void;
   onSeedChat?: (text: string) => void;
-  onTransformItem?: (id: string, patch: ClipTransform) => void;
+  onTransformItem?: (id: string, patch: ClipTransform, localFrame: number) => void;
   onAddText?: () => void;
   onEditText?: (id: string, text: string) => void;
 }
@@ -29,6 +30,13 @@ export const PreviewPanel = memo(function PreviewPanel({ state, playerRef, onImp
   const inputRef = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [editingText, setEditingText] = useState<string | null>(null);
+  const [gesture, setGesture] = useState<{ id: string; patch: ClipTransform } | null>(null);
+  const renderedState = gesture && gesture.id === state.selectedId ? { ...state, items: state.items.map(item => {
+    if (item.id !== gesture.id) return item;
+    const keyframes = { ...item.keyframes };
+    for (const prop of Object.keys(gesture.patch) as (keyof ClipTransform)[]) delete keyframes[prop];
+    return { ...item, transform: { ...item.transform, ...gesture.patch }, keyframes };
+  }) } : state;
   const [showSafe, setShowSafe] = useState(false);
   // 全屏预览(` 快捷键/时间线工具栏按钮把 Player 全屏)时露出 Player
   // 自带控制条;编辑态仍走时间线 transport,不显示双套控制。
@@ -98,7 +106,7 @@ export const PreviewPanel = memo(function PreviewPanel({ state, playerRef, onImp
             <Player
               ref={playerRef}
               component={TimelineComposition}
-              inputProps={{ state }}
+              inputProps={{ state: renderedState }}
               durationInFrames={duration}
               fps={state.fps}
               compositionWidth={state.width}
@@ -118,7 +126,7 @@ export const PreviewPanel = memo(function PreviewPanel({ state, playerRef, onImp
             />
             {showSafe && <SafeZoneOverlay />}
             {!pickMode && !fullscreen && onTransformItem && state.items.filter(item => item.id === state.selectedId && ['video','image','text','solid'].includes(item.kind)).map(item => (
-              <TouchTransformOverlay key={item.id} item={item} state={state} playerRef={playerRef} onCommit={onTransformItem} onEditText={onEditText ? () => setEditingText(item.id) : undefined} />
+              <TouchTransformOverlay key={item.id} item={item} state={state} playerRef={playerRef} onCommit={onTransformItem} onDraft={setGesture} onEditText={onEditText ? () => setEditingText(item.id) : undefined} />
             ))}
             {editingText && onEditText && <div style={{position:'absolute',inset:0,zIndex:6,display:'grid',placeItems:'center',background:'#0008'}}><textarea autoFocus aria-label="Edit text clip" defaultValue={String(state.items.find(i=>i.id===editingText)?.props?.text??'')} onKeyDown={e=>{if(e.key==='Escape')setEditingText(null);if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){onEditText(editingText,e.currentTarget.value);setEditingText(null);}}} onBlur={e=>{onEditText(editingText,e.currentTarget.value);setEditingText(null);}} style={{width:'75%',minHeight:85,background:'#202329',color:'#fff',fontSize:20,padding:12,border:'1px solid #68b8a7',borderRadius:6}} /></div>}
             {pickMode && <RegionPickOverlay state={state} playerRef={playerRef} />}
@@ -212,16 +220,24 @@ function SafeZoneOverlay() {
 /** Surface/tablet gestures edit the selected visual clip, not the Player viewport.
  * Pointer Events also support pen and mouse. Commit once per gesture for undo.
  * This overlay is disabled while the region picker or fullscreen is active. */
-function TouchTransformOverlay({item,state,playerRef,onCommit,onEditText}:{
+function TouchTransformOverlay({item,state,playerRef,onCommit,onDraft,onEditText}:{
   item:TimelineItem; state:TimelineState; playerRef:RefObject<PlayerRef|null>;
-  onCommit:(id:string,patch:ClipTransform)=>void;
+  onCommit:(id:string,patch:ClipTransform,localFrame:number)=>void;
+  onDraft:(draft:{id:string;patch:ClipTransform}|null)=>void;
   onEditText?:()=>void;
 }) {
   const pointers=useRef(new Map<number,{x:number;y:number}>());
   const baseline=useRef<{centerX:number;centerY:number;distance:number;angle:number;transform:Required<ClipTransform>}|null>(null);
   const draft=useRef<Required<ClipTransform>>({x:0,y:0,scale:1,rotation:0});
   const [live,setLive]=useState<Required<ClipTransform>|null>(null);
-  const base:Required<ClipTransform>={x:item.transform?.x??0,y:item.transform?.y??0,scale:item.transform?.scale??1,rotation:item.transform?.rotation??0};
+  const initial=useRef<Required<ClipTransform>>({x:0,y:0,scale:1,rotation:0});
+  const localFrame=useRef(0);
+  useEffect(() => () => onDraft(null), [onDraft]);
+  const changed = (value: Required<ClipTransform>): ClipTransform => {
+    const patch: ClipTransform = {};
+    for (const prop of ['x','y','scale','rotation'] as const) if (Math.abs(value[prop]-initial.current[prop]) > 0.00001) patch[prop]=value[prop];
+    return patch;
+  };
   const active=()=>{
     const frame=playerRef.current?.getCurrentFrame()??0;
     return frame>=item.startFrame&&frame<item.startFrame+item.durationInFrames&&!state.tracks?.[item.track]?.locked;
@@ -245,9 +261,18 @@ function TouchTransformOverlay({item,state,playerRef,onCommit,onEditText}:{
       border:'1px solid rgba(80,220,200,.7)',boxSizing:'border-box'}}
     onDoubleClick={item.kind==='text'?onEditText:undefined}
     onPointerDown={e=>{
-      if(!active()||(e.pointerType==='mouse'&&e.button!==0))return;
+      if(!active()||pointers.current.size>=2||(e.pointerType==='mouse'&&e.button!==0))return;
       e.preventDefault();e.currentTarget.setPointerCapture(e.pointerId);
-      if(!pointers.current.size){draft.current={...base};setLive({...base});}
+      if(!pointers.current.size){
+        playerRef.current?.pause();
+        localFrame.current=Math.round((playerRef.current?.getCurrentFrame()??0)-item.startFrame);
+        const base={x:item.transform?.x??0,y:item.transform?.y??0,scale:item.transform?.scale??1,rotation:item.transform?.rotation??0};
+        for(const prop of ['x','y','scale','rotation'] as const){
+          const points=item.keyframes?.[prop];
+          if(points?.length)base[prop]=sampleKeyframes(points,localFrame.current);
+        }
+        initial.current=base;draft.current={...base};setLive({...base});
+      }
       pointers.current.set(e.pointerId,{x:e.clientX,y:e.clientY});
       restart(e.currentTarget);
     }}
@@ -258,24 +283,22 @@ function TouchTransformOverlay({item,state,playerRef,onCommit,onEditText}:{
       const t=b.transform;
       const next={x:Math.max(-100,Math.min(100,t.x+(m.centerX-b.centerX)/m.width*100)),
         y:Math.max(-100,Math.min(100,t.y+(m.centerY-b.centerY)/m.height*100)),
-        scale:Math.max(.05,Math.min(20,t.scale*(b.distance>0&&m.distance>0?m.distance/b.distance:1))),
-        rotation:t.rotation+(b.distance>0&&m.distance>0?(m.angle-b.angle)*180/Math.PI:0)};
-      draft.current=next;setLive(next);
+        scale:Math.max(.05,Math.min(10,t.scale*(b.distance>0&&m.distance>0?m.distance/b.distance:1))),
+        rotation:Math.max(-3600,Math.min(3600,t.rotation+(b.distance>0&&m.distance>0?Math.atan2(Math.sin(m.angle-b.angle),Math.cos(m.angle-b.angle))*180/Math.PI:0)))};
+      draft.current=next;setLive(next);onDraft({id:item.id,patch:changed(next)});
     }}
     onPointerUp={e=>{
       if(!pointers.current.has(e.pointerId))return;
       pointers.current.delete(e.pointerId);
       if(!pointers.current.size){
-        const t=draft.current;
-        if(t.x!==base.x||t.y!==base.y||t.scale!==base.scale||t.rotation!==base.rotation)
-          onCommit(item.id,t);
-        baseline.current=null;setLive(null);
+        const patch=changed(draft.current);
+        if(active()&&Object.keys(patch).length) onCommit(item.id,patch,localFrame.current);
+        baseline.current=null;setLive(null);onDraft(null);
       }else restart(e.currentTarget);
     }}
     onPointerCancel={e=>{
       pointers.current.delete(e.pointerId);
-      if(!pointers.current.size){baseline.current=null;setLive(null);}
-      else restart(e.currentTarget);
+      pointers.current.clear();baseline.current=null;setLive(null);onDraft(null);
     }}>
     {live&&<span style={{position:'absolute',bottom:5,left:5,pointerEvents:'none',background:'#152024dc',
       color:'#fff',fontSize:11,padding:'3px 6px',borderRadius:4}}>
@@ -283,3 +306,4 @@ function TouchTransformOverlay({item,state,playerRef,onCommit,onEditText}:{
     </span>}
   </div>;
 }
+

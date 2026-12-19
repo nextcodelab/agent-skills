@@ -518,6 +518,27 @@ function TextControl({ item, onPropChange }: { item: TimelineItem; onPropChange:
         <div style={{ marginBottom: 4 }}>{t('字号')} <span style={{ opacity: 0.7 }}>{Number(p.fontSize ?? 96)}</span></div>
         <input type="range" min={24} max={300} step={2} value={Number(p.fontSize ?? 96)} onChange={(e) => onPropChange('fontSize', Number(e.target.value))} style={{ width: '100%' }} />
       </label>
+      <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+        {(['entrance', 'exit'] as const).map(key => <label key={key} style={{ fontSize: 11, color: theme.textDim }}>
+          {t(key === 'entrance' ? 'Entrance animation' : 'Exit animation')}{' '}
+          <select style={selStyle} value={String(p[key] ?? 'none')} onChange={e => onPropChange(key, e.target.value)}>
+            {['none', 'fade', 'slide', 'zoom', ...(key === 'entrance' ? ['typewriter'] : [])].map(value => <option key={value} value={value}>{t(value)}</option>)}
+          </select>
+        </label>)}
+      </div>
+      <label style={{ fontSize: 11, color: theme.textDim }}>
+        {t('Font')} <select style={selStyle} value={String(p.fontFamily ?? 'system-ui')} onChange={e => onPropChange('fontFamily', e.target.value)}>
+          {['system-ui', 'Arial', 'Georgia', 'Verdana', 'Courier New', 'Times New Roman', 'Impact'].map(font => <option key={font} value={font}>{font}</option>)}
+          {typeof p.fontFamily === 'string' && !['system-ui', 'Arial', 'Georgia', 'Verdana', 'Courier New', 'Times New Roman', 'Impact'].includes(p.fontFamily) && <option>{p.fontFamily}</option>}
+        </select>
+      </label>
+      <label style={{ fontSize: 11, color: theme.textDim }}>
+        {t('Outline')} <input type="range" min={0} max={20} step={1} value={Number(p.strokeWidth ?? 0)} onChange={e => onPropChange('strokeWidth', Number(e.target.value))} />
+        <input type="color" aria-label={t('Outline color')} value={String(p.strokeColor ?? '#000000')} onChange={e => onPropChange('strokeColor', e.target.value)} />
+      </label>
+      <label style={{ fontSize: 11, color: theme.textDim }}>
+        <input type="checkbox" checked={p.shadow !== false} onChange={e => onPropChange('shadow', e.target.checked)} /> {t('Shadow')}
+      </label>
       <div style={{ display: 'flex', gap: 14, alignItems: 'center', flexWrap: 'wrap' }}>
         <label style={{ fontSize: 11, color: theme.textDim, display: 'flex', alignItems: 'center', gap: 6 }}>
           {t('颜色')} <input type="color" value={String(p.color ?? '#ffffff')} onChange={(e) => onPropChange('color', e.target.value)} />
@@ -867,3 +888,4 @@ export function InspectorPanel({ templates, selectedItem, fps, onItemPropChange,
     </section>
   );
 }
+

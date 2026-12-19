@@ -739,7 +739,7 @@ export function reduce(s: TimelineState, a: Action): TimelineState {
         id: a.newId,
         startFrame: a.atFrame,
         durationInFrames: it.durationInFrames - cut,
-        srcInFrame: wordDriven && tp ? 0 : (it.srcInFrame ?? 0) + cut,
+        srcInFrame: wordDriven && tp ? 0 : (it.srcInFrame ?? 0) + Math.round(cut * (it.playbackRate ?? 1)),
         fadeInFrames: undefined,
         ...(tp ? { transcript: tp.right.transcript, deletedWordIdx: tp.right.deletedWordIdx, variants: tp.right.variants, gapCapsMs: tp.right.gapCapsMs, transcriptPlayOrder: undefined } : {}),
         ...(kp ? { keyframes: kp[1] } : {}),
@@ -970,3 +970,4 @@ export function historyReduce(h: History, a: AnyAction | { type: 'undo' } | { ty
   if (mutating) return { past: pushHistory(h.past, h.present), present: next, future: [] };
   return { ...h, present: next }; // select / tl.switch: no history
 }
+

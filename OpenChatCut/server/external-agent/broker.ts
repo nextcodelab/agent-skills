@@ -91,8 +91,8 @@ export function editorStatuses(): Array<{
 }
 
 export function registeredTools(): ExternalToolSchema[] {
-  const first = editors.values().next().value as EditorRegistration | undefined;
-  return first?.tools ?? [];
+  const online = [...editors.entries()].filter(([id]) => isProjectConnected(id));
+  return online.sort((a, b) => b[1].lastSeen - a[1].lastSeen)[0]?.[1].tools ?? [];
 }
 
 export function setTargetProject(projectId: string): void {
@@ -130,7 +130,11 @@ export function invokeEditorTool(
       reject,
       timer: setTimeout(() => {
         pending.delete(call.id);
-        reject(new Error(`OpenChatCut tool ${name} timed out`));
+        const queue = queues.get(projectId);
+        if (queue) queues.set(projectId, queue.filter((entry) => entry.id !== call.id));
+        reject(new Error(call.dispatched
+          ? `OpenChatCut tool ${name} timed out after dispatch; inspect the timeline before retrying`
+          : `OpenChatCut tool ${name} timed out before dispatch; no edit was executed`));
       }, Math.min(MAX_TIMEOUT_MS, Math.max(1_000, timeoutMs))),
     };
     const queue = queues.get(projectId) ?? [];
@@ -146,8 +150,15 @@ export async function nextEditorCall(
   editorId: string,
   signal: AbortSignal,
 ): Promise<ExternalEditorCall | null> {
-  if (!touchEditor(projectId, editorId)) return null;
-  const take = () => queues.get(projectId)?.shift();
+  if (signal.aborted || !touchEditor(projectId, editorId)) return null;
+  const take = () => {
+    const queue = queues.get(projectId);
+    while (queue?.length) {
+      const call = queue.shift()!;
+      if (pending.has(call.id)) return call;
+    }
+    return undefined;
+  };
   let call = take();
   if (!call) {
     await new Promise<void>((resolve) => {
@@ -184,3 +195,4 @@ export function settleEditorCall(
   else call.reject(new Error(typeof value === 'string' ? value : JSON.stringify(value)));
   return true;
 }
+
