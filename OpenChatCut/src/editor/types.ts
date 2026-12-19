@@ -238,6 +238,8 @@ export interface TimelineItem {
    * `src` stays the original media; playback uses denoisedSrc for audio when set.
    */
   denoisedSrc?: string | null;
+  /** Silent, stabilized visual proxy. Original media and audio remain untouched. */
+  stabilizedSrc?: string | null;
   /** isolation strength 0–100 (atten-lim-db), default 100 */
   denoiseStrength?: number | null;
 }

@@ -240,5 +240,6 @@ export function useTimelinePointer(deps: PointerDeps) {
     setDrag(null);
   };
 
-  return { drag, penDrag, setPenDrag, marquee, pickDrag, startDrag, startPick, startMarquee, onPointerMove, onPointerUp };
+  const onPointerCancel=()=>{setDrag(null);setPenDrag(null);setMarquee(null);setPickDrag(null);};
+  return { drag, penDrag, setPenDrag, marquee, pickDrag, startDrag, startPick, startMarquee, onPointerMove, onPointerUp, onPointerCancel };
 }

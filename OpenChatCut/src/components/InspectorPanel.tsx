@@ -4,6 +4,7 @@ import type { PropSpec, Tpl } from '../types';
 import type { ClipEffect, ClipEffectValue, ClipFilters, ClipTransform, Keyframe, KeyframeEasing, KeyframeProp, TimelineItem, TransitionItem, TransitionType, ZoomEffect, ZoomShape } from '../editor/types';
 import { AUDIO_TRANSITION_ORDER, TRANSITION_LABELS, TRANSITION_ORDER, ZOOM_SHAPE_LABELS, ZOOM_SHAPE_ORDER } from '../editor/types';
 import { sampleKeyframes } from '../editor/keyframes';
+import type { StabilizeStrength } from '../media/stabilizeVideo';
 import { chromaKeyEffects } from '../editor/chromaKey';
 import { BLEND_MODES, DEFAULT_CROP, DEFAULT_MASK, validateAppearance } from '../editor/appearance';
 import { ANIMATION_PRESETS, type AnimationPreset } from '../editor/animationPresets';
@@ -194,6 +195,8 @@ interface InspectorPanelProps {
   onItemEffectsChange: (effects: ClipEffect[]) => void;
   /** 变速 (0.1–8×); 预览/导出 preservePitch */
   onItemSpeedChange?: (rate: number) => void;
+  onSpeedProfile?: () => string | null;
+  onStabilizeVideo?: (action:'apply'|'clear',strength:StabilizeStrength) => Promise<void>;
   /** 响度归一到 -14 LUFS（分析后 set volume） */
   onNormalizeLoudness?: () => void | Promise<void>;
   /**
@@ -438,6 +441,12 @@ function IsolateVoiceControl({
       )}
     </div>
   );
+}
+
+function StabilizeControl({item,onChange}:{item:TimelineItem;onChange:NonNullable<InspectorPanelProps['onStabilizeVideo']>}) {
+  const t=useT(),[strength,setStrength]=useState<StabilizeStrength>('medium'),[busy,setBusy]=useState(false),[error,setError]=useState('');
+  const run=async(action:'apply'|'clear')=>{setBusy(true);setError('');try{await onChange(action,strength);}catch(e){setError(e instanceof Error?e.message:String(e));}finally{setBusy(false);}};
+  return <div className="cc-insp-stack"><select aria-label={t('Stabilization strength')} disabled={busy} value={strength} onChange={e=>setStrength(e.target.value as StabilizeStrength)}>{['light','medium','strong'].map(v=><option key={v} value={v}>{t(v)}</option>)}</select><button type="button" disabled={busy} onClick={()=>void run('apply')}>{t(busy?'Stabilizing…':item.stabilizedSrc?'Reapply stabilization':'Stabilize video')}</button>{item.stabilizedSrc&&<button type="button" disabled={busy} onClick={()=>void run('clear')}>{t('Restore original video')}</button>}{error&&<small role="alert">{error}</small>}</div>;
 }
 
 function SpeedControl({ item, onChange }: { item: TimelineItem; onChange: (rate: number) => void }) {
@@ -813,7 +822,7 @@ function EffectsControl({ item, onChange }: { item: TimelineItem; onChange: (eff
 
 // Property editor for the selected timeline item (sits under the preview).
 // Collapsible so it doesn't crowd the preview when you don't need it.
-export function InspectorPanel({ templates, selectedItem, fps, onItemPropChange, onItemVolumeChange, onItemFadeChange, onItemTransformChange, onItemFiltersChange, onAnimationPreset, onItemZoomChange, onItemEffectsChange, onItemSpeedChange, onNormalizeLoudness, onIsolateVoice, getPlayhead, onSetReframeKeyframe, onRemoveReframeKeyframe, onSetItemKeyframe, onRemoveItemKeyframe, onSeek, transition, onAddTransition, onSetTransition, onRemoveTransition }: InspectorPanelProps) {
+export function InspectorPanel({ templates, selectedItem, fps, onItemPropChange, onItemVolumeChange, onItemFadeChange, onItemTransformChange, onItemFiltersChange, onAnimationPreset, onItemZoomChange, onItemEffectsChange, onItemSpeedChange, onSpeedProfile, onStabilizeVideo, onNormalizeLoudness, onIsolateVoice, getPlayhead, onSetReframeKeyframe, onRemoveReframeKeyframe, onSetItemKeyframe, onRemoveItemKeyframe, onSeek, transition, onAddTransition, onSetTransition, onRemoveTransition }: InspectorPanelProps) {
   const t = useT();
   const [collapsed, setCollapsed] = usePersistedState('cc.inspectorCollapsed', false);
   const schema = selectedItem
@@ -869,8 +878,9 @@ export function InspectorPanel({ templates, selectedItem, fps, onItemPropChange,
             {(selectedItem.kind === 'video' || selectedItem.kind === 'audio') && onIsolateVoice && (
               <><SectionLabel>{t('人声隔离')}</SectionLabel><IsolateVoiceControl item={selectedItem} onIsolate={onIsolateVoice} /></>
             )}
+            {selectedItem.kind==='video'&&onStabilizeVideo&&<><SectionLabel>{t('Stabilization')}</SectionLabel><StabilizeControl key={selectedItem.id} item={selectedItem} onChange={onStabilizeVideo}/></>}
             {(selectedItem.kind === 'video' || (selectedItem.kind === 'audio' && !selectedItem.transcript?.length)) && onItemSpeedChange && (
-              <><SectionLabel>{t('变速')}</SectionLabel><SpeedControl item={selectedItem} onChange={onItemSpeedChange} /></>
+              <><SectionLabel>{t('变速')}</SectionLabel><SpeedControl item={selectedItem} onChange={onItemSpeedChange} />{onSpeedProfile&&selectedItem.durationInFrames>=3&&<button type="button" title={t('Split into three editable speed segments')} onClick={()=>{const error=onSpeedProfile();if(error)showAppToast(error);}}>{t('Apply fast–slow–fast ramp')}</button>}</>
             )}
             {isVisual && <><SectionLabel>{t('变换')}</SectionLabel><TransformControl item={selectedItem} onChange={onItemTransformChange} kf={{
               localFrame: Math.max(0, Math.min(selectedItem.durationInFrames - 1, Math.round(getPlayhead()) - selectedItem.startFrame)),

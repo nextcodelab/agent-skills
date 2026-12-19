@@ -47,7 +47,7 @@ export function collectUploadSrcs(doc: ProjectDoc): string[] {
     }
   };
   for (const asset of doc.assets) push(asset.src);
-  for (const timeline of doc.timelines) for (const item of timeline.items) push((item as { src?: unknown }).src);
+  for (const timeline of doc.timelines) for (const item of timeline.items) { push(item.src); push(item.denoisedSrc); push(item.stabilizedSrc); }
   return out;
 }
 

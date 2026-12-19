@@ -3,6 +3,7 @@ import type { AgentContext } from '../context';
 import type { AtomicAction } from '../../editor/reduce';
 import type { ClipTransform, KeyframeProp, KeyframeEasing } from '../../editor/types';
 import { resolveTrackId } from '../../editor/types';
+import { planSpeedProfile, type SpeedSegment } from '../../editor/speedProfile';
 import { chromaKeyEffects, type ChromaSettings } from '../../editor/chromaKey';
 import { validateAppearance, BLEND_MODES, COLOR_RANGES } from '../../editor/appearance';
 import { ANIMATION_PRESETS, animationPresetActions, type AnimationPreset } from '../../editor/animationPresets';
@@ -15,6 +16,9 @@ const itemId = { ...string, description: 'Exact clip ID from read_timeline or sp
 const props = ['x', 'y', 'scale', 'rotation', 'opacity'] as const;
 const easings = ['linear', 'easeIn', 'easeOut', 'easeInOut'] as const;
 export const CLIP_TOOL_SCHEMAS: Anthropic.Tool[] = [
+  {name:'set_clip_speed_profile',description:'Apply a stepped speed ramp by splitting the original clip into 2–32 editable segments and retiming them as one undoable action. Frame offsets are local to the original clip before retiming, starting at 0. Returns all resulting clip IDs. Not a continuous interpolated curve.',
+    input_schema:{type:'object',properties:{itemId,segments:{type:'array',items:{type:'object',properties:{frame:{type:'integer'},rate:number},required:['frame','rate']}}},required:['itemId','segments']}},
+
   {name:'set_chroma_key',description:'Remove a uniform colored background (green screen) from a video/image clip via chroma key. This is not automatic AI subject segmentation.',
     input_schema:{type:'object',properties:{itemId,enabled:{type:'boolean'},color:string,similarity:number,smoothness:number,spill:number},required:['itemId','enabled']}},
 
@@ -82,6 +86,10 @@ export function executeClipTool(name: string, args: Record<string, unknown>, ctx
   }
   const item = state.items.find(it => it.id === args.itemId);
   if (!item || state.tracks?.[item.track]?.locked) return fail('Clip is missing or its track is locked');
+  if(name==='set_clip_speed_profile'){
+    const plan=planSpeedProfile(state,item.id,args.segments as SpeedSegment[]);if('error' in plan)return plan;
+    ctx.commands.batch(plan.actions,'Apply stepped speed profile');return {ok:true,itemIds:plan.itemIds};
+  }
   if(name==='set_clip_speed'){
     if((item.kind!=='video'&&item.kind!=='audio')||(item.kind==='audio'&&item.transcript?.length))return fail('Speed requires video or untranscribed audio');
     const rate=args.rate;

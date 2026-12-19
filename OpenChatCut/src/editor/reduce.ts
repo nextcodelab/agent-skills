@@ -65,6 +65,7 @@ export type Action =
   | { type: 'fixTranscriptWord'; id: string; wordIndex: number; text: string }
   | { type: 'renameSpeaker'; id: string; from: string; to: string }
   /** AI Voice Isolation attach/clear (isolate_voice → denoisedAudioAssetId). */
+  | { type: 'setItemStabilized'; id: string; src: string | null }
   | { type: 'setItemDenoise'; id: string; denoisedSrc: string | null; strength?: number | null }
   | { type: 'select'; id: string | null; mode?: 'replace' | 'toggle' | 'add' }
   | { type: 'selectMany'; ids: string[] }
@@ -110,7 +111,7 @@ export type Dispatch = (a: Action | BatchAction | { type: 'undo' } | { type: 're
 /** dispatch at the project level: per-timeline + project actions + undo/redo */
 export type ProjectDispatch = (a: AnyAction | { type: 'undo' } | { type: 'redo' }) => void;
 
-const MUTATING = new Set(['add', 'updateProps', 'move', 'retime', 'setVolume', 'setFade', 'setTransform', 'setFilters', 'setZoom', 'setEffects', 'setSpeed', 'replaceMedia', 'reframeKeyframe', 'removeReframeKeyframe', 'setKeyframe', 'removeKeyframe', 'clearKeyframes', 'addTransition', 'setTransition', 'removeTransition', 'addMarker', 'updateMarker', 'removeMarker', 'duplicate', 'remove', 'split', 'clear', 'addAsset', 'setCanvas', 'toggleTrack', 'track.create', 'track.update', 'track.delete', 'track.tighten', 'setCaptions', 'updateCaptions', 'updateWatermark', 'setItemTranscript', 'setItemVariants', 'toggleWord', 'deleteWords', 'cleanScript', 'setGapCap', 'setTranscriptPlayOrder', 'reorderTrackItems', 'clearEdits', 'fixTranscriptWord', 'renameSpeaker', 'setItemDenoise', 'setFullState',
+const MUTATING = new Set(['add', 'updateProps', 'move', 'retime', 'setVolume', 'setFade', 'setTransform', 'setFilters', 'setZoom', 'setEffects', 'setSpeed', 'replaceMedia', 'reframeKeyframe', 'removeReframeKeyframe', 'setKeyframe', 'removeKeyframe', 'clearKeyframes', 'addTransition', 'setTransition', 'removeTransition', 'addMarker', 'updateMarker', 'removeMarker', 'duplicate', 'remove', 'split', 'clear', 'addAsset', 'setCanvas', 'toggleTrack', 'track.create', 'track.update', 'track.delete', 'track.tighten', 'setCaptions', 'updateCaptions', 'updateWatermark', 'setItemTranscript', 'setItemVariants', 'toggleWord', 'deleteWords', 'cleanScript', 'setGapCap', 'setTranscriptPlayOrder', 'reorderTrackItems', 'clearEdits', 'fixTranscriptWord', 'renameSpeaker', 'setItemDenoise', 'setItemStabilized', 'setFullState',
   // project-level (tl.switch is navigation → deliberately NOT here, so it makes no history step)
   'tl.create', 'tl.duplicate', 'tl.delete', 'tl.rename', 'tl.retarget', 'tl.setHidden', 'tl.setDoc',
   'pool.createFolder', 'pool.renameFolder', 'pool.deleteFolder', 'pool.moveAssets', 'pool.updateAsset', 'pool.setTranscription', 'pool.relinkAsset', 'pool.removeAsset']);
@@ -663,6 +664,12 @@ export function reduce(s: TimelineState, a: Action): TimelineState {
         ),
       };
     }
+    case 'setItemStabilized': {
+      if (lockedItem(s,a.id)) return s;
+      const it=s.items.find(i=>i.id===a.id);
+      if(!it||it.kind!=='video')return s;
+      return {...s,items:s.items.map(i=>i.id===a.id?{...i,stabilizedSrc:a.src}:i)};
+    }
     case 'setItemDenoise': {
       const it = s.items.find((x) => x.id === a.id);
       if (!it || (it.kind !== 'audio' && it.kind !== 'video')) return s;
@@ -895,6 +902,8 @@ export function projectReduce(p: ProjectDoc, a: AnyAction): ProjectDoc {
               return {
                 ...it,
                 src: a.src,
+                stabilizedSrc: a.src === it.src ? it.stabilizedSrc : null,
+                denoisedSrc: a.src === it.src ? it.denoisedSrc : null,
                 name: a.name ?? it.name,
                 width: a.width ?? it.width,
                 height: a.height ?? it.height,

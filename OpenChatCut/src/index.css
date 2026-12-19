@@ -1272,3 +1272,9 @@ button, input, select { font: inherit; }
   .timeline-workspace .cc-timeline-toolbar{overflow-x:auto;scrollbar-width:thin}
   .timeline-workspace .cc-timeline-tool-group{flex-shrink:0}
 }
+
+/* Larger edge targets on tablets and hybrid touch laptops. Short clips retain
+   a center area for moving instead of letting the handles overlap. */
+@media (any-pointer: coarse) {
+  .cc-trim-handle { width: min(18px, 36%) !important; touch-action: none; }
+}

@@ -30,3 +30,27 @@ const lockedCtx = { ...ctx, ...locked };
 assert.equal((await execEditItemTool('edit_item', { updates: [update({ fromFrame: 10 })] }, lockedCtx) as Record<string, unknown>).ok, false);
 assert.equal(locked.getState().items[0].startFrame, 0);
 console.log('atomic edit_item checks passed');
+
+import { planSpeedProfile } from '../../editor/speedProfile';
+import { collectUploadSrcs } from '../../persist/projectTransfer';
+const speedDoc:ProjectDoc={...doc,timelines:[{...doc.timelines[0],items:[{...doc.timelines[0].items[0],src:'/media/uploads/original.mp4'},{id:'later',kind:'video',track:'video',startFrame:70,durationInFrames:10,name:'Later'}]}]};
+const speedDraft=makeDraft(speedDoc);
+const ramp=planSpeedProfile(speedDraft.getState(),'clip',[{frame:0,rate:2},{frame:20,rate:.5},{frame:40,rate:2}]);
+assert.ok('actions' in ramp);
+if('actions' in ramp){
+  speedDraft.commands.batch(ramp.actions,'Speed profile');
+  const clips=ramp.itemIds.map(id=>speedDraft.getState().items.find(it=>it.id===id)!);
+  assert.deepEqual(clips.map(it=>it.startFrame),[0,10,50]);
+  assert.deepEqual(clips.map(it=>it.durationInFrames),[10,40,10]);
+  assert.deepEqual(clips.map(it=>it.srcInFrame??0),[0,20,40]);
+  assert.equal(speedDraft.getState().items.find(it=>it.id==='later')?.startFrame,70);
+}
+assert.ok('error' in planSpeedProfile(speedDraft.getState(),'clip',[{frame:0,rate:1},{frame:100,rate:2}]));
+speedDraft.commands.setItemStabilized('clip','/media/uploads/stabilized.mp4');
+const stabilized=speedDraft.getState().items.find(it=>it.id==='clip')!;
+assert.equal(stabilized.src,'/media/uploads/original.mp4');
+assert.equal(stabilized.stabilizedSrc,'/media/uploads/stabilized.mp4');
+assert.ok(collectUploadSrcs(speedDraft.getDoc()).includes('/media/uploads/stabilized.mp4'));
+speedDraft.commands.setItemStabilized('clip',null);
+assert.equal(speedDraft.getState().items.find(it=>it.id==='clip')?.stabilizedSrc,null);
+console.log('stepped speed profile and stabilization persistence checks passed');

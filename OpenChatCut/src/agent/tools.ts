@@ -1,5 +1,6 @@
 import Anthropic from '@anthropic-ai/sdk';
 import type { AgentContext } from './context';
+import { stabilizeVideoOnSrc, type StabilizeStrength } from '../media/stabilizeVideo';
 import { CLIP_TOOL_SCHEMAS, executeClipTool } from './tools/clip-controls';
 import { ASPECT_PRESETS, defaultTrackId, resolveTrackId, timelineTrackIds, trackAlias, trackKind, type AspectFit, type MediaAsset } from '../editor/types';
 import { compileTemplate } from '../template-host';
@@ -54,6 +55,7 @@ import { withProgressTargets, execUploadProgress, execVisualAnalysisProgress } f
 // shape is Claude's Messages API tool-use, `strict`-exact.
 export const TOOL_SCHEMAS: Anthropic.Tool[] = [
   ...CLIP_TOOL_SCHEMAS,
+  { name:'stabilize_clip',description:'Apply or clear local FFmpeg camera-shake stabilization for an uploaded video clip. Generates a silent visual proxy; original audio, source and timeline timing are preserved. May take up to 150 seconds.',input_schema:{type:'object',properties:{itemId:{type:'string'},action:{type:'string',enum:['apply','clear']},strength:{type:'string',enum:['light','medium','strong']}},required:['itemId','action']} },
   {
     name: 'read_timeline',
     description: 'Read the current timeline: fps and every clip (id, track, name, startFrame, durationInFrames, props). Call this first to see current state before editing.',
@@ -353,6 +355,17 @@ function findItem(ctx: AgentContext, itemId: unknown) {
 
 // Execute a tool call against the live editor. Returns a JSON-serializable result.
 export async function executeTool(name: string, args: Args, ctx: AgentContext): Promise<unknown> {
+  if(name==='stabilize_clip'){
+    const state=ctx.getState(), item=state.items.find(it=>it.id===args.itemId), timeline=ctx.getDoc().activeTimelineId;
+    if(!item||item.kind!=='video'||state.tracks?.[item.track]?.locked)return {error:'Unlocked video clip required'};
+    if(args.action==='clear'){ctx.commands.setItemStabilized(item.id,null);return {ok:true,itemId:item.id};}
+    if(args.action!=='apply'||!['light','medium','strong'].includes(String(args.strength??'medium')))return {error:'Invalid stabilization action or strength'};
+    const path=await stabilizeVideoOnSrc(item.src??'',(args.strength??'medium') as StabilizeStrength);
+    const current=ctx.getState(), live=current.items.find(it=>it.id===item.id);
+    if(ctx.getDoc().activeTimelineId!==timeline||!live||live.src!==item.src||current.tracks?.[live.track]?.locked)return {error:'Clip changed during stabilization; proxy not attached'};
+    ctx.commands.setItemStabilized(item.id,path);
+    return {ok:true,itemId:item.id,stabilizedSrc:path};
+  }
   const clipResult = executeClipTool(name, args, ctx);
   if (clipResult !== undefined) return clipResult;
   if (name === 'ToolSearch') {
@@ -441,7 +454,7 @@ export async function executeTool(name: string, args: Args, ctx: AgentContext): 
         items: s.items.map((it) => ({
           id: it.id, trackId: it.track, track: trackAlias(s, it.track), name: it.name,
           startFrame: it.startFrame, durationInFrames: it.durationInFrames, props: it.props,
-          kind: it.kind, endFrameExclusive: it.startFrame + it.durationInFrames,
+          kind: it.kind, stabilizedSrc: it.stabilizedSrc ?? null, endFrameExclusive: it.startFrame + it.durationInFrames,
           transform: it.transform ?? {}, keyframes: it.keyframes ?? {}, filters: it.filters ?? {},
           playbackRate: it.playbackRate ?? 1, srcInFrame: it.srcInFrame ?? 0,
           fadeInFrames: it.fadeInFrames ?? 0, fadeOutFrames: it.fadeOutFrames ?? 0,

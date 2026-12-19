@@ -39,6 +39,8 @@ import { ShortcutsDialog } from './shortcuts/ShortcutsDialog';
 import { AppToastHost } from './ui/AppToastHost';
 import { showAppToast } from './ui/appToast';
 import { useExternalAgentBridge } from './agent/useExternalAgentBridge';
+import { planSpeedProfile } from './editor/speedProfile';
+import { stabilizeVideoOnSrc } from './media/stabilizeVideo';
 import { animationPresetActions } from './editor/animationPresets';
 import { stickerProps } from './editor/stickers';
 import { AgentActivityFooter } from './components/AgentActivityFooter';
@@ -465,6 +467,22 @@ export default function Editor({ initial, project, onHome, onRename }: EditorPro
             onItemZoomChange={(patch) => state.selectedId && commands.setItemZoom(state.selectedId, patch)}
             onItemEffectsChange={(effects) => state.selectedId && commands.setItemEffects(state.selectedId, effects)}
             onItemSpeedChange={(rate) => state.selectedId && commands.setItemSpeed(state.selectedId, rate)}
+            onSpeedProfile={()=>{
+              const item=state.items.find(it=>it.id===state.selectedId);if(!item)return 'Select a clip';
+              const plan=planSpeedProfile(state,item.id,[{frame:0,rate:2},{frame:Math.floor(item.durationInFrames/3),rate:.5},{frame:Math.floor(item.durationInFrames*2/3),rate:2}]);
+              if('error' in plan)return plan.error;
+              commands.batch(plan.actions,'Apply stepped speed profile');return null;
+            }}
+            onStabilizeVideo={async(action,strength)=>{
+              const item=state.items.find(it=>it.id===state.selectedId);
+              if(!item||item.kind!=='video'||state.tracks?.[item.track]?.locked)throw Error('Unlocked video clip required');
+              if(action==='clear'){commands.setItemStabilized(item.id,null);return;}
+              const timeline=agentCtx.getDoc().activeTimelineId;
+              const path=await stabilizeVideoOnSrc(item.src??'',strength);
+              const current=agentCtx.getState(),live=current.items.find(it=>it.id===item.id);
+              if(agentCtx.getDoc().activeTimelineId!==timeline||!live||live.src!==item.src||current.tracks?.[live.track]?.locked)throw Error('Clip changed during stabilization');
+              commands.setItemStabilized(item.id,path);
+            }}
             onNormalizeLoudness={async () => {
               const id = state.selectedId;
               const item = id ? state.items.find((it) => it.id === id) : null;

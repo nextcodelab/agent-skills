@@ -54,4 +54,11 @@ Every MCP tool invocation is recorded by the broker, including project-control t
 - `set_clip_speed`: constant playback speed for video or untranscribed audio; preserves source span and ripples the same track.
 - `set_clip_audio`: volume and clip fades. Video fades affect both picture and audio.
 
-These controls are also available in the manual editor. Composited clips use a dissolve fallback instead of raw-pixel shader transitions that would ignore their edits. Automatic subject segmentation, motion tracking/stabilization, smooth speed curves and physical touchscreen/export verification remain separate work.
+These controls are also available in the manual editor. Composited clips use a dissolve fallback instead of raw-pixel shader transitions that would ignore their edits. Automatic subject segmentation, motion tracking, smooth speed curves and physical touchscreen/export verification remain separate work.
+
+
+## Stabilization and stepped speed profiles
+
+- `stabilize_clip` with `action:"apply"` and optional `strength:"light"|"medium"|"strong"` runs the local FFmpeg deshake filter on an uploaded video. `action:"clear"` restores the original picture. The generated silent visual proxy preserves original audio and timeline timing. Long source videos may exceed the command's processing timeout. This is camera-shake reduction, not subject tracking.
+- `set_clip_speed_profile` accepts 2–32 ordered local-frame/rate pairs starting at frame zero. It splits the original clip at those boundaries and retimes the segments as one undoable transaction, returning their IDs. This is a stepped ramp rather than a continuous interpolation. Apply before animation/transcription or transitions. The manual speed inspector includes a fast–slow–fast preset.
+- Touch timelines now expose wider trim handles on coarse pointers and cancel incomplete drags on pointer cancellation.

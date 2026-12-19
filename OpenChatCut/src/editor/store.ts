@@ -107,6 +107,7 @@ export interface EditorCommands {
   /** 说话人重命名/合并:把 speaker===from 的词全部改标 to;只改 .speaker。 */
   renameSpeaker: (id: string, from: string, to: string) => void;
   /** AI 人声隔离：挂上/清除 denoisedSrc。 */
+  setItemStabilized: (id:string,src:string|null)=>void;
   setItemDenoise: (id: string, denoisedSrc: string | null, strength?: number | null) => void;
   /** Select one clip. mode: replace (default) | toggle (⌘/Ctrl) | add. */
   selectItem: (id: string | null, opts?: { mode?: 'replace' | 'toggle' | 'add' }) => void;
@@ -410,6 +411,7 @@ function buildCommands(dispatch: ProjectDispatch, getDoc: () => ProjectDoc): Edi
       clearEdits: (id) => dispatch({ type: 'clearEdits', id }),
       fixTranscriptWord: (id, wordIndex, text) => dispatch({ type: 'fixTranscriptWord', id, wordIndex, text }),
       renameSpeaker: (id, from, to) => dispatch({ type: 'renameSpeaker', id, from, to }),
+      setItemStabilized: (id,src)=>dispatch({type:'setItemStabilized',id,src}),
       setItemDenoise: (id, denoisedSrc, strength) => dispatch({ type: 'setItemDenoise', id, denoisedSrc, strength }),
       selectItem: (id, opts) => dispatch({ type: 'select', id, mode: opts?.mode }),
       selectItems: (ids) => dispatch({ type: 'selectMany', ids }),

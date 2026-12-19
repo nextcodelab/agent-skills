@@ -106,7 +106,7 @@ export function ClipFx({ item, fit, width, height }: ClipFxProps) {
         {item.kind === 'image'
           // impeccable-disable-next-line broken-image -- Remotion Img 组件,src 来自 item 运行时注入
           ? <Img ref={elRef as React.MutableRefObject<HTMLImageElement | null>} src={item.src!} />
-          : <Video ref={elRef as React.MutableRefObject<HTMLVideoElement | null>} src={item.src!} trimBefore={item.srcInFrame ?? 0} playbackRate={item.playbackRate ?? 1} muted />}
+          : <Video ref={elRef as React.MutableRefObject<HTMLVideoElement | null>} src={item.stabilizedSrc ?? item.src!} trimBefore={item.srcInFrame ?? 0} playbackRate={item.playbackRate ?? 1} muted />}
       </AbsoluteFill>
       <canvas ref={canvasRef} width={width} height={height} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%' }} />
     </AbsoluteFill>

@@ -221,12 +221,12 @@ function MediaFill({ item, fit, muted, canvasW, canvasH, gainAt }: { item: Timel
     <AbsoluteFill style={{ justifyContent: 'center', alignItems: 'center' }}>
       {still
         ? <Img src={item.src!} style={style} />
-        : item.denoisedSrc
+        : (item.denoisedSrc || item.stabilizedSrc)
           // visual from original video (muted) + isolated voice track
           ? (
             <>
-              <OffthreadVideo src={item.src!} trimBefore={item.srcInFrame ?? 0} playbackRate={item.playbackRate ?? 1} preservePitch volume={0} style={style} />
-              <Audio src={item.denoisedSrc} trimBefore={item.srcInFrame ?? 0} playbackRate={item.playbackRate ?? 1}
+              <OffthreadVideo src={item.stabilizedSrc ?? item.src!} trimBefore={item.srcInFrame ?? 0} playbackRate={item.playbackRate ?? 1} preservePitch volume={0} style={style} />
+              <Audio src={item.denoisedSrc ?? item.src!} trimBefore={item.srcInFrame ?? 0} playbackRate={item.playbackRate ?? 1}
                 preservePitch
                 volume={(f) => (muted ? 0 : item.volume ?? 1) * gainAt(item.startFrame + f) * fadeFactor(f, item.durationInFrames, item.fadeInFrames, item.fadeOutFrames)} />
             </>
@@ -382,7 +382,7 @@ export function TimelineComposition({ state, transparent }: { state: TimelineSta
     extendAfter.set(t.outgoingItemId, t.durationInFrames - half);
     const out = byId.get(t.outgoingItemId);
     const inc = byId.get(t.incomingItemId);
-    if (GLSL_TRANSITION_TYPES.has(t.type) && texturable(out) && texturable(inc) && !out?.filters && !inc?.filters && !out?.transform && !inc?.transform && !out?.keyframes && !inc?.keyframes && !out?.effects?.length && !inc?.effects?.length) {
+    if (GLSL_TRANSITION_TYPES.has(t.type) && texturable(out) && texturable(inc) && !out?.filters && !inc?.filters && !out?.transform && !inc?.transform && !out?.keyframes && !inc?.keyframes && !out?.effects?.length && !inc?.effects?.length && !out?.stabilizedSrc && !inc?.stabilizedSrc) {
       const from = inc!.startFrame - half; // R = incoming.from - floor(L/2)
       glWindows.push({
         key: t.id,
