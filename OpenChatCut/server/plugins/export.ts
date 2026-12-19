@@ -7,7 +7,7 @@ import { randomUUID } from 'node:crypto';
 import { readFile, unlink, mkdir, stat } from 'node:fs/promises';
 import { spawn } from 'node:child_process';
 import { normalizeFrameRange } from '../../src/export/range.ts';
-import { createGenerationJob, getGenerationJobSnapshot } from './generation-jobs.ts';
+import { createGenerationJob, getGenerationJobSnapshot, updateGenerationJobProgress } from './generation-jobs.ts';
 // @ts-expect-error — plain .mjs render pipeline has no .d.ts
 import { renderTimeline, renderTimelineStills, renderClip, setUploadsDirProvider } from '../../remotion/render.mjs';
 
@@ -380,9 +380,11 @@ export function exportPlugin(): Plugin {
           const publicPath = `/media/uploads/${uuid}.${plan.media.ext}`;
           const { jobId } = createGenerationJob(
             { kind: 'export', format: plan.format, codec: plan.media.codec, name: plan.filename, frameRange: plan.frameRange ?? null },
-            async () => {
+            async (jobId) => {
               await mkdir(outDir, { recursive: true });
-              await renderTimeline({ state: plan.state, outputLocation: filepath, codec: plan.media.codec, frameRange: plan.frameRange, scale: plan.scale });
+              await renderTimeline({ state: plan.state, outputLocation: filepath, codec: plan.media.codec, frameRange: plan.frameRange, scale: plan.scale,
+                onProgress: (progress: number) => updateGenerationJobProgress(jobId, 5 + progress * 90) });
+              updateGenerationJobProgress(jobId, 96);
               if (plan.retimeFps) {
                 const retimed = `${filepath}.retimed.${plan.media.ext}`;
                 await retimeFps(filepath, retimed, plan.retimeFps, plan.media.codec as 'h264' | 'vp8');

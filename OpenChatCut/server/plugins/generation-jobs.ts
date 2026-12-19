@@ -77,6 +77,14 @@ export function createGenerationJob(
   return { jobId: id, status: 'queued' };
 }
 
+/** Report actual task progress while reserving completion for the finished result. */
+export function updateGenerationJobProgress(id: string, progress: number): void {
+  const job = jobs.get(id);
+  if (!job || job.status !== 'running' || !Number.isFinite(progress)) return;
+  job.progress = Math.max(job.progress, Math.min(99, Math.max(0, Math.round(progress)));
+  job.updatedAt = Date.now();
+}
+
 export function getGenerationJobSnapshot(jobId: string): GenerationJobSnapshot | undefined {
   const job = jobs.get(jobId);
   if (!job) return undefined;
