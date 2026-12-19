@@ -1,5 +1,5 @@
 import { AdvancedEditControl } from './AdvancedEditControl';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { theme } from '../theme';
 import type { PropSpec, Tpl } from '../types';
 import type { ClipEffect, ClipEffectValue, ClipFilters, ClipTransform, Keyframe, KeyframeEasing, KeyframeProp, TimelineItem, TransitionItem, TransitionType, ZoomEffect, ZoomShape } from '../editor/types';
@@ -12,7 +12,6 @@ import { ANIMATION_PRESETS, type AnimationPreset } from '../editor/animationPres
 import { KEYFRAME_PROPS, getKeyframePropertyDefinition } from '../editor/keyframeRegistry';
 import { ALL_FX as FX_EFFECTS, LUT_EFFECTS } from '../gl/fx/effects';
 const FX_IDS = Object.keys(FX_EFFECTS);
-import { usePersistedState } from '../hooks/usePersistedState';
 import { Icon } from './icons';
 import { FONT_CATALOG } from '../fonts/googleFonts';
 import { useT } from '../i18n/locale';
@@ -184,6 +183,10 @@ interface FadePatch {
 
 interface InspectorPanelProps {
   templates: Tpl[];
+  onClose:()=>void;
+  locked?:boolean;
+  onItemTiming?:(patch:{startFrame?:number;durationInFrames?:number})=>void;
+  maxDuration?:number;
   selectedItem: TimelineItem | null;
   fps: number;
   onItemPropChange: (key: string, value: unknown) => void;
@@ -518,6 +521,23 @@ function FadeControl({ item, fps, onChange }: { item: TimelineItem; fps: number;
   );
 }
 
+/** Frame-accurate timing, with draft input committed on blur or Enter. */
+function TimingControl({item,fps,maxDuration,onChange}:{item:TimelineItem;fps:number;maxDuration?:number;onChange:NonNullable<InspectorPanelProps['onItemTiming']>}){
+  const t=useT();
+  function field(key:'startFrame'|'durationInFrames',min:number,max?:number){
+    const value=item[key];
+    return <label className="cc-insp-mg-field">
+      <span>{t(key==='startFrame'?'Start frame':'Duration (frames)')}</span>
+      <input type="number" key={key+value} min={min} max={max} step={1} defaultValue={value} onBlur={e=>{
+        const raw=e.currentTarget.value.trim(),n=Number(raw);
+        if(!raw||!Number.isSafeInteger(n)||n<min||(max!==undefined&&n>max)){e.currentTarget.value=String(value);return;}
+        if(n!==value)onChange({[key]:n});
+      }} onKeyDown={e=>{if(e.key==='Enter')e.currentTarget.blur();if(e.key==='Escape'){e.currentTarget.value=String(value);e.currentTarget.blur();}}}/>
+    </label>;
+  }
+  return <><SectionLabel>{t('Timing')}</SectionLabel><div className="cc-insp-timing">{field('startFrame',0)}{field('durationInFrames',1,maxDuration)}</div><small className="cc-insp-muted">{(item.durationInFrames/fps).toFixed(2)} {t('seconds')}</small></>;
+}
+
 // text clip content controls (text/fontSize/color/weight/align) — props-backed.
 function TextControl({ item, onPropChange }: { item: TimelineItem; onPropChange: (key: string, value: unknown) => void }) {
   const t = useT();
@@ -825,9 +845,10 @@ function EffectsControl({ item, onChange }: { item: TimelineItem; onChange: (eff
 
 // Property editor for the selected timeline item (sits under the preview).
 // Collapsible so it doesn't crowd the preview when you don't need it.
-export function InspectorPanel({ templates, selectedItem, fps, onItemPropChange, onItemVolumeChange, onItemFadeChange, onItemTransformChange, onItemFiltersChange, onAnimationPreset, onItemZoomChange, onItemEffectsChange, onItemSpeedChange, onSpeedProfile, advancedOverlays, onAdvancedEdit, onStabilizeVideo, onNormalizeLoudness, onIsolateVoice, getPlayhead, onSetReframeKeyframe, onRemoveReframeKeyframe, onSetItemKeyframe, onRemoveItemKeyframe, onSeek, transition, onAddTransition, onSetTransition, onRemoveTransition }: InspectorPanelProps) {
+export function InspectorPanel({ templates, onClose, locked, onItemTiming, maxDuration, selectedItem, fps, onItemPropChange, onItemVolumeChange, onItemFadeChange, onItemTransformChange, onItemFiltersChange, onAnimationPreset, onItemZoomChange, onItemEffectsChange, onItemSpeedChange, onSpeedProfile, advancedOverlays, onAdvancedEdit, onStabilizeVideo, onNormalizeLoudness, onIsolateVoice, getPlayhead, onSetReframeKeyframe, onRemoveReframeKeyframe, onSetItemKeyframe, onRemoveItemKeyframe, onSeek, transition, onAddTransition, onSetTransition, onRemoveTransition }: InspectorPanelProps) {
   const t = useT();
-  const [collapsed, setCollapsed] = usePersistedState('cc.inspectorCollapsed', false);
+  const bodyRef=useRef<HTMLDivElement>(null);
+  useEffect(()=>{if(bodyRef.current)bodyRef.current.scrollTop=0;},[selectedItem?.id]);
   const schema = selectedItem
     ? templates.find((tpl) => tpl.id === selectedItem.templateId)?.propSchema ?? []
     : [];
@@ -853,91 +874,53 @@ export function InspectorPanel({ templates, selectedItem, fps, onItemPropChange,
   const isVisual = selectedItem != null && selectedItem.kind !== 'audio';
 
   return (
-    <section className={`cc-inspector${collapsed ? ' collapsed' : ''}`}>
-      <button
-        type="button"
-        onClick={() => setCollapsed((v) => !v)}
-        title={collapsed ? t('展开属性') : t('收起属性')}
-        className="cc-insp-header"
-      >
-        <span className={`cc-insp-chevron${collapsed ? ' closed' : ''}`}><Icon name="chevronDown" size={12} /></span>
-        <span className="cc-insp-title">{t('属性')}{selectedItem ? ` · ${selectedItem.name}` : ''}</span>
-        {selectedItem?.denoisedSrc && <span className="cc-insp-pill">{t('人声隔离')}</span>}
-      </button>
-      {!collapsed && (
-      <div className="cc-insp-body">
+    <aside className="cc-inspector" aria-label={t('Clip properties')}>
+      <div className="cc-insp-header">
+        <span className="cc-insp-title" title={selectedItem?.name}>{t('Properties')}{selectedItem ? ` · ${selectedItem.name}` : ''}</span>
+        {locked&&<Icon name="lock" size={13}/>}
+        <button className="cc-insp-close" type="button" onClick={onClose} aria-label={t('Hide properties')} title={t('Hide properties')}><Icon name="x" size={15}/></button>
+      </div>
+      {selectedItem&&<div className="cc-insp-nav" aria-label={t('Editing sections')}>
+        {[
+          ['basic',t('Basic'),true],
+          ['audio',t('Audio'),hasVolume],
+          ['speed',t('Speed'),hasVolume&&!!onItemSpeedChange&&(selectedItem.kind==='video'||!selectedItem.transcript?.length)],
+          ['appearance',t('Appearance'),isVisual],
+          ['animation',t('Animation'),isVisual],
+          ['advanced',t('Advanced'),['video','image'].includes(selectedItem.kind)],
+          ['transitions',t('Transitions'),true],
+        ].filter(([, ,show])=>show).map(([id,label])=><button type="button" key={String(id)} onClick={()=>bodyRef.current?.querySelector(`[data-insp-group="${id}"]`)?.scrollIntoView({block:'start'})}>{label}</button>)}
+      </div>}
+      <div className="cc-insp-body" ref={bodyRef}>
         {!selectedItem ? (
-          <div className="cc-insp-muted">{t('选中时间线上的片段以编辑属性。')}</div>
+          <div className="cc-insp-muted">{t('Select a clip in the timeline or preview to edit its properties.')}</div>
         ) : (
-          <div className="cc-insp-groups">
-            {hint && <div className="cc-insp-hint">{hint}</div>}
-            {selectedItem.kind === 'text' && <><SectionLabel>{t('文字')}</SectionLabel><TextControl item={selectedItem} onPropChange={onItemPropChange} /></>}
-            {hasVolume && (
-              <>
-                <SectionLabel>{t('音量')}</SectionLabel>
-                <VolumeControl item={selectedItem} onChange={onItemVolumeChange} onNormalize={onNormalizeLoudness} />
-              </>
-            )}
-            {(selectedItem.kind === 'video' || selectedItem.kind === 'audio') && onIsolateVoice && (
-              <><SectionLabel>{t('人声隔离')}</SectionLabel><IsolateVoiceControl item={selectedItem} onIsolate={onIsolateVoice} /></>
-            )}
-            {onAdvancedEdit&&['image','video'].includes(selectedItem.kind)&&<><SectionLabel>{t('Advanced editing')}</SectionLabel><AdvancedEditControl key={selectedItem.id} item={selectedItem} overlays={advancedOverlays??[]} run={onAdvancedEdit}/></>}
-            {selectedItem.kind==='video'&&onStabilizeVideo&&<><SectionLabel>{t('Stabilization')}</SectionLabel><StabilizeControl key={selectedItem.id} item={selectedItem} onChange={onStabilizeVideo}/></>}
-            {(selectedItem.kind === 'video' || (selectedItem.kind === 'audio' && !selectedItem.transcript?.length)) && onItemSpeedChange && (
-              <><SectionLabel>{t('变速')}</SectionLabel><SpeedControl item={selectedItem} onChange={onItemSpeedChange} />{onSpeedProfile&&selectedItem.durationInFrames>=3&&<button type="button" title={t('Split into three editable speed segments')} onClick={()=>{const error=onSpeedProfile();if(error)showAppToast(error);}}>{t('Apply fast–slow–fast ramp')}</button>}</>
-            )}
-            {isVisual && <><SectionLabel>{t('变换')}</SectionLabel><TransformControl item={selectedItem} onChange={onItemTransformChange} kf={{
-              localFrame: Math.max(0, Math.min(selectedItem.durationInFrames - 1, Math.round(getPlayhead()) - selectedItem.startFrame)),
-              set: onSetItemKeyframe,
-              remove: onRemoveItemKeyframe,
-              seekLocal: (frame) => onSeek(selectedItem.startFrame + frame),
-            }} /></>}
-            {isVisual && <><SectionLabel>{t('滤镜')}</SectionLabel><FilterControl item={selectedItem} onChange={onItemFiltersChange} /><SectionLabel>{t('Compositing and crop')}</SectionLabel><AppearanceControl item={selectedItem} onChange={onItemFiltersChange} /><SectionLabel>{t('Animation presets')}</SectionLabel><AnimationPresetControl key={selectedItem.id} fps={fps} onApply={onAnimationPreset}/></>}
-            {/* GIF 不进 GL 管线(渲染端只纹理化 video/image),不提供特效入口;历史遗留可在片段右键移除 */}
-            {(selectedItem.kind === 'video' || selectedItem.kind === 'image') && <><SectionLabel>{t('特效')}</SectionLabel><EffectsControl item={selectedItem} onChange={onItemEffectsChange} /></>}
-            {isVisual && <><SectionLabel>{t('缩放')}</SectionLabel><ZoomControl zoom={selectedItem.zoom} onChange={onItemZoomChange} getLocalFrame={() => Math.max(0, Math.min(selectedItem.durationInFrames - 1, getPlayhead() - selectedItem.startFrame))} fps={fps} onSetKeyframe={onSetReframeKeyframe} onRemoveKeyframe={onRemoveReframeKeyframe} /></>}
-            {isVisual && <><SectionLabel>{t('转场')}</SectionLabel><TransitionControl transition={transition} fps={fps} onAdd={onAddTransition} onSet={onSetTransition} onRemove={onRemoveTransition} audioMode={false} /></>}
-            {selectedItem.kind === 'audio' && (
-              <><SectionLabel>{t('音频转场')}</SectionLabel>
-              <TransitionControl transition={transition} fps={fps} onAdd={onAddTransition} onSet={onSetTransition} onRemove={onRemoveTransition} audioMode /></>
-            )}
-            <SectionLabel>{t('淡入淡出')}</SectionLabel>
-            <FadeControl item={selectedItem} fps={fps} onChange={onItemFadeChange} />
-            {selectedItem.kind === 'solid' && (
-              <>
-                <SectionLabel>{t('纯色')}</SectionLabel>
-                <label className="cc-insp-mg-field">
-                  <span>{t('填充颜色')}</span>
-                  <input
-                    type="color"
-                    value={String(selectedItem.props?.color ?? '#1a1a1a')}
-                    onChange={(e) => onItemPropChange('color', e.target.value)}
-                  />
-                </label>
-              </>
-            )}
-            {selectedItem.kind === 'motion-graphic' && (
-              schema.length === 0 ? (
-                <div className="cc-insp-muted">{t('该模板无可编辑属性。')}</div>
-              ) : (
-                <div className="cc-insp-mg-grid">
-                  {/* index in key: multi-asset templates may repeat a prop key */}
-                  {schema.map((p, i) => (
-                    <PropSchemaField
-                      key={`${i}:${p.key}`}
-                      spec={p}
-                      value={selectedItem.props?.[p.key]}
-                      onChange={(v) => onItemPropChange(p.key, v)}
-                    />
-                  ))}
-                </div>
-              )
-            )}
-          </div>
+          <fieldset key={selectedItem.id} disabled={locked} className="cc-insp-groups">
+            {locked&&<div className="cc-insp-hint" role="status">{t('Track locked. Unlock the track to edit.')}</div>}
+            <div data-insp-group="basic" className="cc-insp-group">
+              {hint && <div className="cc-insp-hint">{hint}</div>}
+              {onItemTiming&&<TimingControl item={selectedItem} fps={fps} maxDuration={maxDuration} onChange={onItemTiming}/>}
+              {selectedItem.kind==='text'&&<><SectionLabel>{t('文字')}</SectionLabel><TextControl item={selectedItem} onPropChange={onItemPropChange}/></>}
+              {selectedItem.kind==='solid'&&<><SectionLabel>{t('纯色')}</SectionLabel><label className="cc-insp-mg-field"><span>{t('填充颜色')}</span><input type="color" value={String(selectedItem.props?.color??'#1a1a1a')} onChange={e=>onItemPropChange('color',e.target.value)}/></label></>}
+              {selectedItem.kind==='motion-graphic'&&(schema.length===0?<div className="cc-insp-muted">{t('该模板无可编辑属性。')}</div>:<div className="cc-insp-mg-grid">{schema.map((p,i)=><PropSchemaField key={`${i}:${p.key}`} spec={p} value={selectedItem.props?.[p.key]} onChange={v=>onItemPropChange(p.key,v)}/>)}</div>)}
+              {isVisual&&<><SectionLabel>{t('变换')}</SectionLabel><TransformControl item={selectedItem} onChange={onItemTransformChange} kf={{
+                localFrame:Math.max(0,Math.min(selectedItem.durationInFrames-1,Math.round(getPlayhead())-selectedItem.startFrame)),
+                set:onSetItemKeyframe,remove:onRemoveItemKeyframe,seekLocal:frame=>onSeek(selectedItem.startFrame+frame),
+              }}/></>}
+            </div>
+            {hasVolume&&<div data-insp-group="audio" className="cc-insp-group"><SectionLabel>{t('音量')}</SectionLabel><VolumeControl item={selectedItem} onChange={onItemVolumeChange} onNormalize={onNormalizeLoudness}/>{onIsolateVoice&&<><SectionLabel>{t('人声隔离')}</SectionLabel><IsolateVoiceControl item={selectedItem} onIsolate={onIsolateVoice}/></>}</div>}
+            {(selectedItem.kind==='video'||(selectedItem.kind==='audio'&&!selectedItem.transcript?.length))&&onItemSpeedChange&&<div data-insp-group="speed" className="cc-insp-group"><SectionLabel>{t('变速')}</SectionLabel><SpeedControl item={selectedItem} onChange={onItemSpeedChange}/>{onSpeedProfile&&selectedItem.durationInFrames>=3&&<button className="cc-insp-btn" type="button" title={t('Split into three editable speed segments')} onClick={()=>{const error=onSpeedProfile();if(error)showAppToast(error);}}>{t('Apply fast–slow–fast ramp')}</button>}</div>}
+            {isVisual&&<div data-insp-group="appearance" className="cc-insp-group"><SectionLabel>{t('滤镜')}</SectionLabel><FilterControl item={selectedItem} onChange={onItemFiltersChange}/><SectionLabel>{t('Compositing and crop')}</SectionLabel><AppearanceControl item={selectedItem} onChange={onItemFiltersChange}/>{['video','image'].includes(selectedItem.kind)&&<><SectionLabel>{t('特效')}</SectionLabel><EffectsControl item={selectedItem} onChange={onItemEffectsChange}/></>}</div>}
+            {isVisual&&<div data-insp-group="animation" className="cc-insp-group"><SectionLabel>{t('Animation presets')}</SectionLabel><AnimationPresetControl key={selectedItem.id} fps={fps} onApply={onAnimationPreset}/><SectionLabel>{t('缩放')}</SectionLabel><ZoomControl zoom={selectedItem.zoom} onChange={onItemZoomChange} getLocalFrame={()=>Math.max(0,Math.min(selectedItem.durationInFrames-1,getPlayhead()-selectedItem.startFrame))} fps={fps} onSetKeyframe={onSetReframeKeyframe} onRemoveKeyframe={onRemoveReframeKeyframe}/></div>}
+            {['image','video'].includes(selectedItem.kind)&&<div data-insp-group="advanced" className="cc-insp-group">{onAdvancedEdit&&<><SectionLabel>{t('Advanced editing')}</SectionLabel><AdvancedEditControl item={selectedItem} overlays={advancedOverlays??[]} run={onAdvancedEdit}/></>}{selectedItem.kind==='video'&&onStabilizeVideo&&<><SectionLabel>{t('Stabilization')}</SectionLabel><StabilizeControl item={selectedItem} onChange={onStabilizeVideo}/></>}</div>}
+            <div data-insp-group="transitions" className="cc-insp-group">
+              <SectionLabel>{t(isVisual?'转场':'音频转场')}</SectionLabel><TransitionControl transition={transition} fps={fps} onAdd={onAddTransition} onSet={onSetTransition} onRemove={onRemoveTransition} audioMode={!isVisual}/>
+              <SectionLabel>{t('淡入淡出')}</SectionLabel><FadeControl item={selectedItem} fps={fps} onChange={onItemFadeChange}/>
+            </div>
+          </fieldset>
         )}
       </div>
-      )}
-    </section>
+    </aside>
   );
 }
 

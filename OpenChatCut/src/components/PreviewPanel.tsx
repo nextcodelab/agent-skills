@@ -3,8 +3,8 @@ import { Player, type CallbackListener, type PlayerRef } from '@remotion/player'
 import { theme } from '../theme';
 import { TimelineComposition } from '../editor/TimelineComposition';
 import { STICKERS, type StickerName } from '../editor/stickers';
-import { sampleKeyframes } from '../editor/keyframes';
-import { timelineDuration, type ClipTransform, type TimelineItem, type TimelineState } from '../editor/types';
+import { PreviewSelectionOverlay } from './PreviewSelectionOverlay';
+import { timelineDuration, type ClipTransform, type TimelineState } from '../editor/types';
 import { canvasRegionRef, emitSelectionRef, regionFromDrag, useSelectionRefMode } from '../agent/selection-refs';
 import { CaptionPreviewEditor } from '../captions/CaptionPreviewEditor';
 import type { CaptionsData } from '../captions/types';
@@ -20,18 +20,30 @@ interface PreviewPanelProps {
   /** 画布字幕直编(选中框+浮动工具条)。未传(如提案预览态)则只读。 */
   onUpdateCaptions?: (patch: Partial<CaptionsData>) => void;
   onSeedChat?: (text: string) => void;
+  onSelectItem?: (id:string|null)=>void;
+  onToggleInspector?: ()=>void;
+  inspectorOpen?:boolean;
   onTransformItem?: (id: string, patch: ClipTransform, localFrame: number) => void;
   onAddText?: () => void;
   onAddSticker?: (name:StickerName)=>void;
   onEditText?: (id: string, text: string) => void;
 }
 
-export const PreviewPanel = memo(function PreviewPanel({ state, playerRef, onImport, onUpdateCaptions, onSeedChat, onTransformItem, onAddText, onAddSticker, onEditText }: PreviewPanelProps) {
+export const PreviewPanel = memo(function PreviewPanel({ state, playerRef, onImport, onUpdateCaptions, onSeedChat, onTransformItem, onSelectItem, onToggleInspector, inspectorOpen, onAddText, onAddSticker, onEditText }: PreviewPanelProps) {
   const t = useT();
   const duration = timelineDuration(state);
   const inputRef = useRef<HTMLInputElement>(null);
+  const stageRef=useRef<HTMLDivElement>(null);
+  const [stageSize,setStageSize]=useState<{width:number;height:number}|null>(null);
+  useEffect(()=>{
+    const stage=stageRef.current;if(!stage)return;
+    const observer=new ResizeObserver(([entry])=>{setStageSize({width:entry.contentRect.width,height:entry.contentRect.height});});
+    observer.observe(stage);return()=>observer.disconnect();
+  },[]);
+  const displayWidth=stageSize?Math.min(stageSize.width,stageSize.height*state.width/state.height):undefined;
   const [busy, setBusy] = useState(false);
   const [editingText, setEditingText] = useState<string | null>(null);
+  useEffect(()=>{if(editingText&&editingText!==state.selectedId)setEditingText(null);},[editingText,state.selectedId]);
   const [gesture, setGesture] = useState<{ id: string; patch: ClipTransform } | null>(null);
   const renderedState = gesture && gesture.id === state.selectedId ? { ...state, items: state.items.map(item => {
     if (item.id !== gesture.id) return item;
@@ -63,7 +75,7 @@ export const PreviewPanel = memo(function PreviewPanel({ state, playerRef, onImp
   };
   return (
     <section style={{ display: 'flex', flex: 1, flexDirection: 'column', background: theme.panel, minHeight: 0, minWidth: 0, overflow: 'hidden' }}>
-      <div style={{ height: 30, padding: '0 12px', display: 'flex', alignItems: 'center', borderBottom: `0.5px solid ${theme.border}`, flexShrink: 0 }}>
+      <div className="cc-preview-toolbar">
         <span style={{ fontSize: 12, color: theme.text }}>{t('预览')}</span>
         {pickMode && (
           <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, marginLeft: 10, fontSize: 11, color: theme.accent }}>
@@ -73,6 +85,7 @@ export const PreviewPanel = memo(function PreviewPanel({ state, playerRef, onImp
         )}
         {onAddText && <button type="button" onClick={onAddText} title="Add editable text clip at the playhead" style={{marginLeft:12,fontSize:11,border:`1px solid ${theme.border}`,background:theme.panelAlt,color:theme.text,borderRadius:5,padding:'3px 9px',cursor:'pointer'}}>+ Text</button>}
         {onAddSticker && <select aria-label={t('Add sticker')} value="" onChange={e=>{if(Object.hasOwn(STICKERS,e.target.value))onAddSticker(e.target.value as StickerName);}} style={{marginLeft:5,maxWidth:110,background:theme.panelAlt,color:theme.text,border:`1px solid ${theme.border}`,borderRadius:5,fontSize:11}}><option value="">{t('+ Sticker')}</option>{Object.entries(STICKERS).map(([name,symbol])=><option key={name} value={name}>{symbol} {t(name)}</option>)}</select>}
+        {onToggleInspector&&<button type="button" className="cc-preview-properties-toggle" aria-expanded={!!inspectorOpen} onClick={onToggleInspector}>{t('Properties')}</button>}
         {state.items.length > 0 && (
           <button type="button" onClick={() => setShowSafe((v) => !v)}
             title={t('切换标题/动作安全区参考框（竖屏成片构图辅助）')}
@@ -85,7 +98,7 @@ export const PreviewPanel = memo(function PreviewPanel({ state, playerRef, onImp
           </button>
         )}
       </div>
-      <div className="cc-preview-stage"
+      <div className="cc-preview-stage" ref={stageRef}
         // Suppress the browser's native <video> context menu (download / picture-in-picture
         // / loop) because the preview is a canvas, not an exposed HTML5 video element.
         onContextMenu={(event) => event.preventDefault()}
@@ -102,14 +115,14 @@ export const PreviewPanel = memo(function PreviewPanel({ state, playerRef, onImp
           // Wrapper carries the sizing so the safe-zone overlay lines up exactly
           // on the video rect (Player fills the wrapper).
           <div style={{
-            position: 'relative', width: 'auto', height: '100%',
+            position: 'relative', width: displayWidth===undefined?'auto':displayWidth, height: displayWidth===undefined?'100%':displayWidth*state.height/state.width,
             maxWidth: '100%', maxHeight: '100%',
             aspectRatio: `${state.width} / ${state.height}`,
           }}>
             <Player
               ref={playerRef}
               component={TimelineComposition}
-              inputProps={{ state: renderedState }}
+              inputProps={{ state: renderedState, previewHitTargets:!!onSelectItem }}
               durationInFrames={duration}
               fps={state.fps}
               compositionWidth={state.width}
@@ -128,13 +141,11 @@ export const PreviewPanel = memo(function PreviewPanel({ state, playerRef, onImp
               loop
             />
             {showSafe && <SafeZoneOverlay />}
-            {!pickMode && !fullscreen && onTransformItem && state.items.filter(item => item.id === state.selectedId && ['video','image','text','solid'].includes(item.kind)).map(item => (
-              <TouchTransformOverlay key={item.id} item={item} state={state} playerRef={playerRef} onCommit={onTransformItem} onDraft={setGesture} onEditText={onEditText ? () => setEditingText(item.id) : undefined} />
-            ))}
-            {editingText && onEditText && <div style={{position:'absolute',inset:0,zIndex:6,display:'grid',placeItems:'center',background:'#0008'}}><textarea autoFocus aria-label="Edit text clip" defaultValue={String(state.items.find(i=>i.id===editingText)?.props?.text??'')} onKeyDown={e=>{if(e.key==='Escape')setEditingText(null);if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){onEditText(editingText,e.currentTarget.value);setEditingText(null);}}} onBlur={e=>{onEditText(editingText,e.currentTarget.value);setEditingText(null);}} style={{width:'75%',minHeight:85,background:'#202329',color:'#fff',fontSize:20,padding:12,border:'1px solid #68b8a7',borderRadius:6}} /></div>}
+            {!pickMode && !fullscreen && onSelectItem && <PreviewSelectionOverlay state={state} playerRef={playerRef} onSelect={onSelectItem} onCommit={onTransformItem} onDraft={setGesture} onEditText={onEditText?setEditingText:undefined}/>}
+            {editingText&&onEditText&&<PreviewTextEditor key={editingText} initial={String(state.items.find(i=>i.id===editingText)?.props?.text??'')} onSave={text=>{onEditText(editingText,text);setEditingText(null);}} onCancel={()=>setEditingText(null)}/>}
             {pickMode && <RegionPickOverlay state={state} playerRef={playerRef} />}
             {!pickMode && !fullscreen && onUpdateCaptions && (
-              <CaptionPreviewEditor state={state} playerRef={playerRef} onUpdateCaptions={onUpdateCaptions} onSeedChat={onSeedChat} />
+              <div style={{position:'absolute',inset:0,zIndex:4,pointerEvents:'none'}}><CaptionPreviewEditor state={state} playerRef={playerRef} onUpdateCaptions={onUpdateCaptions} onSeedChat={onSeedChat} /></div>
             )}
           </div>
         )}
@@ -220,93 +231,11 @@ function SafeZoneOverlay() {
   );
 }
 
-/** Surface/tablet gestures edit the selected visual clip, not the Player viewport.
- * Pointer Events also support pen and mouse. Commit once per gesture for undo.
- * This overlay is disabled while the region picker or fullscreen is active. */
-function TouchTransformOverlay({item,state,playerRef,onCommit,onDraft,onEditText}:{
-  item:TimelineItem; state:TimelineState; playerRef:RefObject<PlayerRef|null>;
-  onCommit:(id:string,patch:ClipTransform,localFrame:number)=>void;
-  onDraft:(draft:{id:string;patch:ClipTransform}|null)=>void;
-  onEditText?:()=>void;
-}) {
-  const pointers=useRef(new Map<number,{x:number;y:number}>());
-  const baseline=useRef<{centerX:number;centerY:number;distance:number;angle:number;transform:Required<ClipTransform>}|null>(null);
-  const draft=useRef<Required<ClipTransform>>({x:0,y:0,scale:1,rotation:0});
-  const [live,setLive]=useState<Required<ClipTransform>|null>(null);
-  const initial=useRef<Required<ClipTransform>>({x:0,y:0,scale:1,rotation:0});
-  const localFrame=useRef(0);
-  useEffect(() => () => onDraft(null), [onDraft]);
-  const changed = (value: Required<ClipTransform>): ClipTransform => {
-    const patch: ClipTransform = {};
-    for (const prop of ['x','y','scale','rotation'] as const) if (Math.abs(value[prop]-initial.current[prop]) > 0.00001) patch[prop]=value[prop];
-    return patch;
-  };
-  const active=()=>{
-    const frame=playerRef.current?.getCurrentFrame()??0;
-    return frame>=item.startFrame&&frame<item.startFrame+item.durationInFrames&&!state.tracks?.[item.track]?.locked;
-  };
-  const metrics=(node:HTMLElement)=>{
-    const rect=node.getBoundingClientRect();
-    const pts=[...pointers.current.values()];
-    const a=pts[0],b=pts[1];
-    const centerX=b?(a.x+b.x)/2:a.x;
-    const centerY=b?(a.y+b.y)/2:a.y;
-    return {centerX,centerY,distance:b?Math.hypot(b.x-a.x,b.y-a.y):0,
-      angle:b?Math.atan2(b.y-a.y,b.x-a.x):0,width:rect.width,height:rect.height};
-  };
-  const restart=(node:HTMLElement)=>{
-    if(!pointers.current.size){baseline.current=null;return;}
-    const m=metrics(node);
-    baseline.current={...m,transform:{...draft.current}};
-  };
-  return <div aria-label="Drag, pinch or rotate selected clip" title="Drag to move; pinch to scale; twist to rotate"
-    style={{position:'absolute',inset:0,zIndex:3,touchAction:'none',cursor:'move',
-      border:'1px solid rgba(80,220,200,.7)',boxSizing:'border-box'}}
-    onDoubleClick={item.kind==='text'?onEditText:undefined}
-    onPointerDown={e=>{
-      if(!active()||pointers.current.size>=2||(e.pointerType==='mouse'&&e.button!==0))return;
-      e.preventDefault();e.currentTarget.setPointerCapture(e.pointerId);
-      if(!pointers.current.size){
-        playerRef.current?.pause();
-        localFrame.current=Math.round((playerRef.current?.getCurrentFrame()??0)-item.startFrame);
-        const base={x:item.transform?.x??0,y:item.transform?.y??0,scale:item.transform?.scale??1,rotation:item.transform?.rotation??0};
-        for(const prop of ['x','y','scale','rotation'] as const){
-          const points=item.keyframes?.[prop];
-          if(points?.length)base[prop]=sampleKeyframes(points,localFrame.current);
-        }
-        initial.current=base;draft.current={...base};setLive({...base});
-      }
-      pointers.current.set(e.pointerId,{x:e.clientX,y:e.clientY});
-      restart(e.currentTarget);
-    }}
-    onPointerMove={e=>{
-      if(!pointers.current.has(e.pointerId)||!baseline.current)return;
-      pointers.current.set(e.pointerId,{x:e.clientX,y:e.clientY});
-      const m=metrics(e.currentTarget),b=baseline.current;
-      const t=b.transform;
-      const next={x:Math.max(-100,Math.min(100,t.x+(m.centerX-b.centerX)/m.width*100)),
-        y:Math.max(-100,Math.min(100,t.y+(m.centerY-b.centerY)/m.height*100)),
-        scale:Math.max(.05,Math.min(10,t.scale*(b.distance>0&&m.distance>0?m.distance/b.distance:1))),
-        rotation:Math.max(-3600,Math.min(3600,t.rotation+(b.distance>0&&m.distance>0?Math.atan2(Math.sin(m.angle-b.angle),Math.cos(m.angle-b.angle))*180/Math.PI:0)))};
-      draft.current=next;setLive(next);onDraft({id:item.id,patch:changed(next)});
-    }}
-    onPointerUp={e=>{
-      if(!pointers.current.has(e.pointerId))return;
-      pointers.current.delete(e.pointerId);
-      if(!pointers.current.size){
-        const patch=changed(draft.current);
-        if(active()&&Object.keys(patch).length) onCommit(item.id,patch,localFrame.current);
-        baseline.current=null;setLive(null);onDraft(null);
-      }else restart(e.currentTarget);
-    }}
-    onPointerCancel={e=>{
-      pointers.current.delete(e.pointerId);
-      pointers.current.clear();baseline.current=null;setLive(null);onDraft(null);
-    }}>
-    {live&&<span style={{position:'absolute',bottom:5,left:5,pointerEvents:'none',background:'#152024dc',
-      color:'#fff',fontSize:11,padding:'3px 6px',borderRadius:4}}>
-      {Math.round(live.scale*100)}% · {Math.round(live.rotation)}°
-    </span>}
+
+function PreviewTextEditor({initial,onSave,onCancel}:{initial:string;onSave:(text:string)=>void;onCancel:()=>void}){
+  const t=useT(),[draft,setDraft]=useState(initial);
+  return <div className="cc-preview-text-dialog" role="dialog" aria-label={t('Edit text clip')}>
+    <textarea autoFocus aria-label={t('Text')} value={draft} onChange={e=>setDraft(e.target.value)} onKeyDown={e=>{if(e.key==='Escape'){e.stopPropagation();onCancel();}if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();onSave(draft);}}}/>
+    <div><button type="button" onClick={onCancel}>{t('Cancel')}</button><button type="button" onClick={()=>onSave(draft)}>{t('Save')}</button></div>
   </div>;
 }
-

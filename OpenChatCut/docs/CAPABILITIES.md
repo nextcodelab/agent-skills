@@ -7,8 +7,9 @@ This is a living inventory, based on repository inspection on 2026-12-19. **Unve
 | Multitrack timeline, clip selection, trimming and splitting | Timeline components, editor commands | Implemented in code; integration verification pending |
 | Add editable text clip | `commands.addTextClip`, preview `+ Text` | Implemented in code; unverified |
 | Text properties | Inspector `TextControl` for text, font size, color, weight and alignment | Implemented in code; unverified |
-| Double-click selected text to edit in preview | `TouchTransformOverlay`, inline textarea | Partial; interaction and overlay conflicts need testing |
-| Drag, pinch and twist selected visual clip | `TouchTransformOverlay` | Partial; real-time rendering and Surface testing pending |
+| Double-click/tap text to edit in preview | `PreviewSelectionOverlay`, Save/Cancel dialog | Implemented; UI verification pending |
+| Context-sensitive right inspector | `InspectorPanel`, timeline/preview shared selection | Desktop dock, compact drawer and touch controls; build and selection logic tested |
+| Click/tap visual layers, drag, pinch and twist | `PreviewSelectionOverlay`, shared timeline selection | Selection/gesture logic tested; real-time Electron and Surface testing pending |
 | Text duration resize by dragging timeline edges | Existing timeline trim infrastructure | Needs text-specific end-to-end verification |
 | Keyframe position, scale, rotation and opacity | `ItemKeyframes`, `TimelineComposition` | Implemented in code; unverified |
 | Captions and transcript editing | Caption editor and timeline tools | Implemented in code; unverified |

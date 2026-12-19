@@ -32,13 +32,14 @@ interface PointerDeps {
   frameFromClientX: (clientX: number) => number;
   trackFromClientY: (clientY: number) => TrackId;
   /** clips whose time range + track lane intersect a client-space rect (marquee commit) */
+  onInspectClip?: (frame:number)=>void;
   itemsInMarquee: (left: number, top: number, right: number, bottom: number) => string[];
 }
 
 export function useTimelinePointer(deps: PointerDeps) {
   const {
     state, commands, editMode, snapping, pickMode, px,
-    playheadRef, scrollRef, frameFromClientX, trackFromClientY, itemsInMarquee,
+    playheadRef, scrollRef, frameFromClientX, trackFromClientY, itemsInMarquee, onInspectClip,
   } = deps;
   const [drag, setDrag] = useState<Drag | null>(null);
   // pen mode: one opacity keyframe dot being dragged (live preview, atomic commit on release)
@@ -68,8 +69,15 @@ export function useTimelinePointer(deps: PointerDeps) {
   };
 
   const startDrag = (e: React.PointerEvent, id: string, mode: DragMode, baseStart: number, baseDur: number, baseTrack: TrackId, baseSrcIn = 0) => {
-    if (state.tracks?.[baseTrack]?.locked) return;
+    if (e.button!==0) return;
     e.stopPropagation();
+    // When a plain clip selection is outside the current playhead, reveal the
+    // selected clip in the preview at the clicked frame. Trims and multiselect
+    // keep their existing playhead semantics.
+    if(mode==='move'&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&(playheadRef.current<baseStart||playheadRef.current>=baseStart+baseDur)){
+      onInspectClip?.(Math.max(baseStart,Math.min(baseStart+baseDur-1,Math.round(frameFromClientX(e.clientX)))));
+    }
+    if (state.tracks?.[baseTrack]?.locked) { commands.selectItem(id); return; }
     e.currentTarget.setPointerCapture(e.pointerId);
     // Multi-select: ⌘/Ctrl toggle, ⇧ range on same track; plain click replaces.
     if (e.metaKey || e.ctrlKey) {

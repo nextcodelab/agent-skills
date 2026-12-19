@@ -6,14 +6,14 @@
 2. Select **+ Text** in the preview header. The editor calls `addTextClip` at the current frame with an initial three-second duration.
 3. Select the new text clip in the timeline.
 4. In the Inspector, change text, font size, color, alignment and weight.
-5. Double-click selected text in the preview to open the inline text editor. Press **Ctrl+Enter** to save, or click outside. This newly added path still needs UI verification.
+5. Double-click selected text in the preview to open the inline text editor. Press **Ctrl+Enter** or **Save** to commit, or **Cancel** to discard. Double-tap also opens the editor.
 6. Use the timeline's trim and move controls to adjust the clip's duration and placement. Verify the exact text-clip behavior before relying on it in production.
 
 Text stays editable in the project, rather than being flattened into an image.
 
 ## Touch preview
 
-With a supported visual clip selected and active at the playhead, drag to reposition, pinch with two pointers to scale and twist to rotate. The code commits a transform on gesture completion. The preview interaction is under active development and has not yet been tested on a Surface device.
+Tap or click a visible object to select it, then drag to reposition, pinch with two pointers to scale and twist to rotate. A drag can begin on the same press that selects the clip. Gesture completion commits one undoable transform; cancellation discards the draft. Scene hit targets follow layer stacking and rendered geometry. Hidden or inactive clips are skipped; locked layers can be inspected but not transformed. Semi-transparent pixels and complex masks are selected by their layer bounds rather than per-pixel alpha. Surface device testing is still pending.
 
 ## Keyframes and animation
 
@@ -30,3 +30,12 @@ In the Inspector, select an uploaded image or video. **AI remove background** cr
 For motion tracking, add a visual overlay on a higher track, align its start and duration with the source video, then select the video. Choose the overlay and enter the normalized source region (x, y, width, height). Position the overlay at the initial target first. Press **Track motion**; the generated x/y keyframes are editable. If tracking loses confidence, no changes are applied.
 
 All three operations show a running state and final result in the footer Activity history. For prerequisites, constraints and agent command examples, see [Agent editing](AGENT_EDITING.md#advanced-local-media-processing).
+
+
+## Right-side clip inspector
+
+Select a clip on the timeline or click/tap a visible layer in the preview. Both surfaces share the same selected clip ID. A plain timeline click outside the selected clip's current playhead range seeks to the clicked frame. The preview outlines the active selected layer. The right-side inspector opens on selection and displays only relevant sections: timing and content, transforms, appearance, animation, audio, speed, advanced processing, transitions and fades as appropriate to the selected kind.
+
+Use the section buttons to scroll directly to the controls. The timing fields accept exact frame values; video/audio duration is bounded by the known source span (if unknown, the inspector only allows shortening). Resize the inspector by dragging its left divider. On narrow workspaces it opens as a right-side drawer; hide it with the close button to manipulate the currently selected object without covering the canvas, and reopen with **Properties** or a timeline clip click. Touch devices use larger buttons, fields and slider hit targets. Captions have their own direct-edit overlay; text clips have the regular clip inspector.
+
+Automated checks cover selection order, inactive/hidden/locked layers, fit geometry and drag/pinch/rotation calculations. Live Electron, pen and physical touchscreen verification remain pending.

@@ -201,6 +201,7 @@ export function Timeline({ workspace, projectName, onEditHere, state, commands, 
   const pointer = useTimelinePointer({
     state, commands, editMode, snapping, pickMode, px,
     playheadRef, scrollRef, frameFromClientX, trackFromClientY, itemsInMarquee,
+    onInspectClip: frame=>{playerRef.current?.pause();playerRef.current?.seekTo(frame);paintPlayhead(frame);},
   });
   const { drag, marquee, pickDrag, startPick, onPointerMove, onPointerUp, onPointerCancel } = pointer;
 

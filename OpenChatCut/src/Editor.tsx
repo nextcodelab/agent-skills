@@ -190,13 +190,22 @@ export default function Editor({ initial, project, onHome, onRename }: EditorPro
   }, [doc.activeTimelineId]);
 
   // Default panel geometry is normalized against a 1463×802 CSS-pixel viewport.
-  const viewportW = typeof window === 'undefined' ? 1440 : window.innerWidth;
-  const viewportH = typeof window === 'undefined' ? 900 : window.innerHeight;
+  const [windowSize,setWindowSize]=useState(()=>({width:window.innerWidth,height:window.innerHeight}));
+  useEffect(()=>{const resize=()=>setWindowSize({width:window.innerWidth,height:window.innerHeight});window.addEventListener('resize',resize);return()=>window.removeEventListener('resize',resize);},[]);
+  const viewportW = typeof window === 'undefined' ? 1440 : windowSize.width;
+  const viewportH = typeof window === 'undefined' ? 900 : windowSize.height;
   const [chatW, setChatW] = usePersistedState('openchatcut.chatW.ui-v1', Math.max(CHAT_MIN_W, Math.round(viewportW * 356 / BASELINE_VIEWPORT_W)));
   const [libW, setLibW] = usePersistedState('openchatcut.libW.ui-v1', Math.max(ASSETS_MIN_W, Math.round(viewportW * 406 / BASELINE_VIEWPORT_W)));
   const [reelsMode,setReelsMode]=useState(false);
   const [timelineH, setTimelineH] = usePersistedState('openchatcut.timelineH.ui-v1', Math.max(TIMELINE_MIN_H, Math.round((viewportH - HEADER_H) * 350 / BASELINE_CONTENT_H)));
   const [chatCollapsed, setChatCollapsed] = usePersistedState('cc.chatCollapsed', false);
+  const [inspectorOpen,setInspectorOpen]=usePersistedState('cc.rightInspectorOpen',true);
+  const [inspectorWidth,setInspectorWidth]=usePersistedState('cc.rightInspectorWidth',300);
+  // Leave room for the canvas and inspector at tablet sizes rather than
+  // inheriting saved large monitor widths.
+  const actualChatW=chatCollapsed?46:Math.min(chatW,Math.max(176,viewportW-ASSETS_MIN_W-520));
+  const actualLibW=Math.min(libW,Math.max(145,viewportW-actualChatW-520));
+  useEffect(()=>{if(state.selectedId)setInspectorOpen(true);},[state.selectedId,doc.activeTimelineId,setInspectorOpen]);
   const addTemplate = useCallback((tpl: Tpl) => commands.addMotionGraphic(tpl), [commands]);
   // Add an asset to the pool and transcribe imported audio-bearing media locally.
   // On completion the transcript is written onto the asset (so later placements inherit
@@ -341,7 +350,7 @@ export default function Editor({ initial, project, onHome, onRename }: EditorPro
     <div
       style={{
         display: 'grid',
-        gridTemplateColumns: `${chatCollapsed ? 46 : chatW}px 0 ${libW}px 0 minmax(0, 1fr)`,
+        gridTemplateColumns: `${actualChatW}px 0 ${actualLibW}px 0 minmax(0, 1fr)`,
         gridTemplateRows: `${HEADER_H}px minmax(0, 1fr) 0 ${timelineH}px 23px`,
         height: '100vh',
         overflow: 'hidden',
@@ -429,8 +438,10 @@ export default function Editor({ initial, project, onHome, onRename }: EditorPro
       <div style={{ gridColumn: 4, gridRow: 2 }}>
         <Divider onResize={(dx) => setLibW((w) => clamp(w + dx, ASSETS_MIN_W, Math.max(ASSETS_MIN_W, viewportW - (chatCollapsed ? 46 : chatW) - CANVAS_MIN_W - SPLITTER_TOTAL_W)))} />
       </div>
-      <div style={{ gridColumn: 5, gridRow: 2, display: 'flex', flexDirection: 'column', minHeight: 0, minWidth: 0, overflow: 'hidden' }}>
+      <div className="cc-preview-workspace" style={{ gridColumn: 5, gridRow: 2, '--cc-inspector-width':inspectorWidth+'px' } as React.CSSProperties}>
         <PreviewPanel state={previewState ?? state} playerRef={playerRef} onImport={importToCanvas}
+          onToggleInspector={()=>setInspectorOpen(v=>!v)} inspectorOpen={inspectorOpen}
+          onSelectItem={previewState?undefined:id=>{if(id&&id!==stateRef.current.selectedId)setInspectorOpen(true);commands.selectItem(id);}}
           onTransformItem={previewState ? undefined : (id, patch, localFrame) => {
             const item = state.items.find(it => it.id === id);
             if (!item || state.tracks?.[item.track]?.locked || localFrame < 0 || localFrame >= item.durationInFrames) return;
@@ -450,8 +461,13 @@ export default function Editor({ initial, project, onHome, onRename }: EditorPro
           onEditText={previewState ? undefined : (id, text) => commands.updateItemProps(id, { text })}
           onUpdateCaptions={previewState ? undefined : commands.updateCaptions}
           onSeedChat={(text) => setChatSeed({ text, nonce: Date.now() })} />
-        {selectedItem && (
+        {inspectorOpen && <>
+          <div className="cc-inspector-resize"><Divider onResize={dx=>setInspectorWidth(w=>clamp(w-dx,240,480))}/></div>
           <InspectorPanel
+            onClose={()=>setInspectorOpen(false)}
+            locked={!!(selectedItem&&state.tracks?.[selectedItem.track]?.locked)}
+            onItemTiming={patch=>{if(state.selectedId)commands.setItemTiming(state.selectedId,patch);}}
+            maxDuration={selectedItem&&['video','audio'].includes(selectedItem.kind)&&!selectedItem.transcript?.length?Math.max(selectedItem.durationInFrames,Math.floor(((selectedItem.speedCurve?.renderedDuration??state.assets?.find(a=>a.src===selectedItem.src)?.durationInFrames??((selectedItem.srcInFrame??0)+selectedItem.durationInFrames*(selectedItem.playbackRate??1)))-(selectedItem.srcInFrame??0))/(selectedItem.playbackRate??1))):undefined}
             templates={allTemplates}
             selectedItem={selectedItem}
             fps={state.fps}
@@ -533,7 +549,7 @@ export default function Editor({ initial, project, onHome, onRename }: EditorPro
               if (t) commands.removeTransition(t.id);
             }}
           />
-        )}
+        </>}
       </div>
       <div style={{ gridColumn: '3 / -1', gridRow: 3 }}>
         <Divider orientation="horizontal" onResize={(dy) => setTimelineH((h) => clamp(h - dy, TIMELINE_MIN_H, Math.max(TIMELINE_MIN_H, viewportH - HEADER_H - 323)))} />
@@ -544,7 +560,7 @@ export default function Editor({ initial, project, onHome, onRename }: EditorPro
           <button aria-pressed={reelsMode} onClick={()=>setReelsMode(true)}>Reels</button>
         </div>
         <TimelineTabs doc={doc} commands={commands} />
-        <div className="timeline-workspace">
+        <div className="timeline-workspace" onPointerDownCapture={e=>{if(e.button===0&&e.target instanceof Element&&e.target.closest('[data-edit-clip]'))setInspectorOpen(true);}}>
           <aside hidden={!reelsMode} className="reels-dock" aria-label="Reel tools">
             <ReelsPanel visible={reelsMode} ctx={agentCtx} pause={()=>playerRef.current?.pause()} zone={()=>shortcutApiRef.current?.getZone()}/>
           </aside>

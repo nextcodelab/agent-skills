@@ -15,6 +15,7 @@ export function Divider({ onResize, orientation = 'vertical' }: { onResize: (del
   return (
     <div
       onPointerDown={(e) => {
+        if(e.button!==0)return;
         e.currentTarget.setPointerCapture(e.pointerId);
         last.current = axis(e);
         setActive(true);
@@ -31,12 +32,14 @@ export function Divider({ onResize, orientation = 'vertical' }: { onResize: (del
         setActive(false);
         e.currentTarget.releasePointerCapture(e.pointerId);
       }}
+      onPointerCancel={()=>{last.current=null;setActive(false);}}
+      onLostPointerCapture={()=>{last.current=null;setActive(false);}}
       title={t('拖动调整大小')}
       style={{
         position: 'relative', zIndex: 20,
         width: horiz ? '100%' : 5, height: horiz ? 5 : '100%',
         left: horiz ? 0 : -2, top: horiz ? -2 : 0,
-        cursor: horiz ? 'row-resize' : 'col-resize',
+        cursor: horiz ? 'row-resize' : 'col-resize', touchAction:'none',
       }}
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}

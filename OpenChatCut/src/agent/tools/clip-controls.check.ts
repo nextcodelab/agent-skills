@@ -45,3 +45,26 @@ assert.equal(run('set_clip_audio',{itemId:'clip',volume:.5,fadeInSeconds:.1}).ok
 assert.equal(run('add_sticker',{sticker:'heart',startFrame:0,durationInFrames:30}).itemId,'new-text');
 assert.ok(run('add_sticker',{sticker:'unknown',startFrame:0,durationInFrames:30}).error);
 console.log('appearance, animation, chroma and audio command checks passed');
+
+import { choosePreviewItem, previewHitSize, gestureMetrics, gestureTransform, previewSelectable } from '../../editor/previewSelection.ts';
+import type { TimelineState } from '../../editor/types';
+const textClip:TimelineItem={id:'text-top',name:'Text',kind:'text',track:'top',startFrame:10,durationInFrames:30};
+const backClip:TimelineItem={id:'video-back',name:'Video',kind:'video',track:'back',startFrame:0,durationInFrames:80,width:1080,height:1920};
+const audioClip:TimelineItem={id:'audio',name:'Audio',kind:'audio',track:'audio',startFrame:0,durationInFrames:80};
+const previewState:TimelineState={width:1920,height:1080,fps:30,items:[textClip,backClip,audioClip],selectedId:null,trackOrder:['top','back','audio'],tracks:{top:{kind:'video'},back:{kind:'video'},audio:{kind:'audio'}}};
+assert.equal(choosePreviewItem(previewState,20,['text-top','video-back'])?.id,'text-top','frontmost active visible layer wins');
+assert.equal(choosePreviewItem(previewState,40,['text-top','video-back'])?.id,'video-back','inactive layer excluded');
+assert.equal(choosePreviewItem({...previewState,tracks:{...previewState.tracks,top:{kind:'video',hidden:true}}},20,['text-top','video-back'])?.id,'video-back','hidden layer excluded');
+assert.equal(choosePreviewItem({...previewState,tracks:{...previewState.tracks,top:{kind:'video',locked:true}}},20,['text-top','video-back'])?.id,'text-top','locked layer is inspectable');
+assert.equal(previewSelectable(previewState,audioClip,20),false);
+assert.equal(choosePreviewItem(previewState,20,[]),undefined);
+assert.deepEqual(previewHitSize(backClip,1920,1080,'contain'),{width:607.5,height:1080});
+assert.deepEqual(previewHitSize(backClip,1920,1080,'cover'),{width:1920,height:3413.333333333333});
+const transform={x:0,y:0,scale:1,rotation:0};
+const base=gestureMetrics(new Map([[1,{x:50,y:50}],[2,{x:150,y:50}]]),transform);
+const pinched=gestureMetrics(new Map([[1,{x:100,y:-50}],[2,{x:100,y:150}]]),transform);
+const twisted=gestureTransform(base,pinched,400,200);
+assert.equal(twisted.scale,2);assert.equal(twisted.rotation,90);assert.equal(twisted.x,0);assert.equal(twisted.y,0);
+const dragged=gestureTransform(gestureMetrics(new Map([[1,{x:0,y:0}]]),transform),gestureMetrics(new Map([[1,{x:40,y:20}]]),transform),400,200);
+assert.deepEqual(dragged,{x:10,y:10,scale:1,rotation:0});
+console.log('preview selection, fit and touch gesture checks passed');

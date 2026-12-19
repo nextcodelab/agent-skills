@@ -9,6 +9,7 @@ import { itemWindow, keptSegments } from '../transcript/edit';
 import { zoomAt } from './zoom';
 import { sampleKeyframes } from './keyframes';
 import { colorFilter, maskStyle } from './appearance';
+import { previewHitSize } from './previewSelection';
 import { loadTimelineFonts } from '../fonts/projectFonts';
 import { CSS_TRANSITION_TYPES, GLSL_TRANSITION_TYPES, isAudioTransition, isRasterMediaKind, isVisualItemKind, timelineTrackIds, trackKind } from './types';
 import type { AspectFit, CssTransitionType, GlslTransitionType, KeyframeProp, TimelineItem, TimelineState, TransitionDirection, TransitionItem, Watermark } from './types';
@@ -28,7 +29,7 @@ function fadeFactor(frame: number, dur: number, fadeIn = 0, fadeOut = 0): number
 // Generic keyframes (PRD §4.5): a keyframed prop overrides its static transform
 // value at the current local frame; keyframed opacity multiplies onto the fades.
 // Items WITHOUT keyframes take the exact pre-keyframe code path (回归红线).
-function ClipWrapper({ item, children }: { item: TimelineItem; children: React.ReactNode }) {
+function ClipWrapper({ item, children, hitSize }: { item: TimelineItem; children: React.ReactNode; hitSize?: {width:number;height:number} }) {
   const frame = useCurrentFrame();
   const o = fadeFactor(frame, item.durationInFrames, item.fadeInFrames, item.fadeOutFrames);
   const kf = item.keyframes;
@@ -49,12 +50,14 @@ function ClipWrapper({ item, children }: { item: TimelineItem; children: React.R
   const opacity = (ko === undefined ? o : o * Math.max(0, Math.min(1, ko))) * (fl?.opacity ?? 1);
   const filter = colorFilter(fl);
   // animated zoom (builtin:zoom): scale content toward its focal point over time.
-  let inner = children;
+  // Transparent editor-only hit geometry sits inside the same transform, crop,
+  // zoom and transition stack as the visual. It is absent from exports.
+  let inner = hitSize ? <AbsoluteFill>{children}<div data-preview-hit={item.id} style={{position:'absolute',left:'50%',top:'50%',transform:'translate(-50%,-50%)',width:hitSize.width,height:hitSize.height,pointerEvents:'auto'}} /></AbsoluteFill> : children;
   if (item.zoom) {
     const z = zoomAt(item.zoom, frame, item.durationInFrames);
     inner = (
       <AbsoluteFill style={{ transform: `scale(${z.magnification})`, transformOrigin: `${z.focalX * 100}% ${z.focalY * 100}%` }}>
-        {children}
+        {inner}
       </AbsoluteFill>
     );
   }
@@ -268,7 +271,7 @@ function WatermarkLayer({ watermark, canvasH }: { watermark: Watermark; canvasH:
 // Render a text clip in the 1920×1080 design box (so fontSize is resolution-
 // independent), scaled+aligned to the canvas. Props: text/fontSize/color/
 // fontWeight/align. Position/rotation come from the clip transform.
-function TextLayer({ item, canvasW, canvasH, fit }: { item: TimelineItem; canvasW: number; canvasH: number; fit: AspectFit }) {
+function TextLayer({ item, canvasW, canvasH, fit, previewHitTargets }: { item: TimelineItem; canvasW: number; canvasH: number; fit: AspectFit; previewHitTargets?:boolean }) {
   const dw = item.width ?? 1920;
   const dh = item.height ?? 1080;
   const scale = fit === 'cover' ? Math.max(canvasW / dw, canvasH / dh) : Math.min(canvasW / dw, canvasH / dh);
@@ -294,7 +297,7 @@ function TextLayer({ item, canvasW, canvasH, fit }: { item: TimelineItem; canvas
   return (
     <AbsoluteFill style={{ justifyContent: 'center', alignItems: 'center', overflow: 'hidden' }}>
       <div style={{ width: dw, height: dh, flexShrink: 0, transform: `scale(${scale})`, display: 'flex', alignItems: 'center', justifyContent: justify, padding: '0 96px', boxSizing: 'border-box' }}>
-        <div style={{ color, fontSize, fontWeight, textAlign: align, width: '100%', fontFamily: String(p.fontFamily ?? 'system-ui, -apple-system, sans-serif'), textShadow: p.shadow === false ? 'none' : '0 3px 16px rgba(0,0,0,0.55)', WebkitTextStroke: `${Number(p.strokeWidth ?? 0)}px ${String(p.strokeColor ?? '#000000')}`, paintOrder: 'stroke fill', opacity, transform: `translateY(${shift}px) scale(${zoom})`, whiteSpace: 'pre-wrap', lineHeight: 1.2 }}>{text}</div>
+        <div style={{ color, fontSize, fontWeight, textAlign: align, width: '100%', fontFamily: String(p.fontFamily ?? 'system-ui, -apple-system, sans-serif'), textShadow: p.shadow === false ? 'none' : '0 3px 16px rgba(0,0,0,0.55)', WebkitTextStroke: `${Number(p.strokeWidth ?? 0)}px ${String(p.strokeColor ?? '#000000')}`, paintOrder: 'stroke fill', opacity, transform: `translateY(${shift}px) scale(${zoom})`, whiteSpace: 'pre-wrap', lineHeight: 1.2 }}>{previewHitTargets?<span data-preview-hit={item.id} style={{pointerEvents:'auto'}}>{text}</span>:text}</div>
       </div>
     </AbsoluteFill>
   );
@@ -327,7 +330,7 @@ function ItemLayer({ item, canvasW, canvasH, fit }: { item: TimelineItem; canvas
 
 // Renders the ENTIRE timeline. Visual tracks composite bottom-up: V1 then V2 on
 // top. Audio items (A1/A2) play via <Audio> and produce no picture.
-export function TimelineComposition({ state, transparent }: { state: TimelineState; transparent?: boolean }) {
+export function TimelineComposition({ state, transparent, previewHitTargets }: { state: TimelineState; transparent?: boolean; previewHitTargets?:boolean }) {
   loadTimelineFonts(state);
   // 非内置 fx(插件/submit_shader)def 随 state 自包含:渲染前同步注册进 ALL_FX,
   // 子组件(MediaFill 的 firstGlEffect 路由)首帧就解析得到——无头导出的新鲜浏览器
@@ -411,11 +414,11 @@ export function TimelineComposition({ state, transparent }: { state: TimelineSta
         const ea = extendAfter.get(item.id) ?? 0;
         const entrance = entranceOf.get(item.id);
         const content = (
-          <ClipWrapper item={item}>
+          <ClipWrapper item={item} hitSize={previewHitTargets&&item.kind!=='text'?previewHitSize(item,state.width,state.height,fit):undefined}>
             {item.kind === 'motion-graphic'
               ? <ItemLayer item={item} canvasW={state.width} canvasH={state.height} fit={fit} />
               : item.kind === 'text'
-              ? <TextLayer item={item} canvasW={state.width} canvasH={state.height} fit={fit} />
+              ? <TextLayer item={item} canvasW={state.width} canvasH={state.height} fit={fit} previewHitTargets={previewHitTargets} />
               : item.kind === 'solid'
               ? <SolidLayer item={item} />
               : <MediaFill item={item} fit={fit} muted={isMuted(item.track)} gainAt={(frame) => duckGain(item.track, frame)} canvasW={state.width} canvasH={state.height} />}
