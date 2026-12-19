@@ -1,3 +1,4 @@
+import {registerLocalCommands} from './local-commands.cjs';
 import {registerSkillPicker} from './skill-documents.mjs';
 import {stat} from 'node:fs/promises';
 import './chdir-first.ts';
@@ -115,6 +116,7 @@ async function boot(): Promise<void> {
     });
   }
   const { origin } = await startEmbeddedServer(DIST_DIR);
+  registerLocalCommands({ipcMain}, origin);
   registerSkillPicker({ipcMain,dialog,BrowserWindow},origin,join(app.getPath('documents'),'OpenChatCut','assets','skills'));
   console.log(`[desktop] embedded server at ${origin}`);
 

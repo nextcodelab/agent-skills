@@ -3,6 +3,8 @@ export {};
 declare global {
   interface Window {
     openChatCutDesktop?: {
+      localPoll?(projectId:string):Promise<{id:string;name:string;arguments:Record<string,unknown>}|null>;
+      localResult?(projectId:string,id:string,ok:boolean,value:unknown):Promise<void>;
       skillDocuments?(mode:'files'|'folder'): Promise<Array<{name:string;text:string;error?:string}> | null>;
       selectDirectory(defaultPath?: string): Promise<string | null>;
       restart?(projectId?:string): Promise<void>;

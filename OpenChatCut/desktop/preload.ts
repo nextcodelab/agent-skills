@@ -1,6 +1,8 @@
 import { contextBridge, ipcRenderer } from 'electron';
 
 export interface OpenChatCutDesktopApi {
+  localPoll?(projectId:string):Promise<{id:string;name:string;arguments:Record<string,unknown>}|null>;
+  localResult?(projectId:string,id:string,ok:boolean,value:unknown):Promise<void>;
   skillDocuments?(mode:'files'|'folder'): Promise<Array<{name:string;text:string;error?:string}> | null>;
       selectDirectory(defaultPath?: string): Promise<string | null>;
   restart(projectId?:string): Promise<void>;
@@ -9,6 +11,8 @@ export interface OpenChatCutDesktopApi {
 }
 
 const api: OpenChatCutDesktopApi = {
+  localPoll: id=>ipcRenderer.invoke('openchatcut:local-poll',id),
+  localResult: (project,id,ok,value)=>ipcRenderer.invoke('openchatcut:local-result',project,id,ok,value),
   skillDocuments: mode => ipcRenderer.invoke("openchatcut:skill-documents",mode),
   selectDirectory: (defaultPath) =>
     ipcRenderer.invoke('openchatcut:select-directory', defaultPath) as Promise<string | null>,

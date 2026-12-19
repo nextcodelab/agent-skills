@@ -115,7 +115,7 @@ const nextPaint = () => new Promise<void>((resolve) => {
 });
 const retryDelay = () => new Promise<void>((resolve) => setTimeout(resolve, 1_000));
 
-async function sendResult(id: string, ok: boolean, value: unknown): Promise<void> {
+async function globalSendResult(id: string, ok: boolean, value: unknown): Promise<void> {
   const response = await fetch('/api/external-agent/result', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -137,7 +137,24 @@ async function executeExternalCall(
   call: ExternalCall,
   ctx: AgentContext,
   projectId: string, player: PreviewRef,
+  sendResult: typeof globalSendResult = globalSendResult,
 ): Promise<void> {
+  if(call.name==='register_local_video'){
+    try {
+      const {fileId,name,durationInFrames,width,height}=call.arguments;
+      if(typeof fileId!=='string'||!/^[a-f0-9-]{36}$/i.test(fileId)||typeof name!=='string'||
+        !Number.isSafeInteger(durationInFrames)||Number(durationInFrames)<1||
+        !Number.isSafeInteger(width)||Number(width)<1||!Number.isSafeInteger(height)||Number(height)<1) throw Error('Invalid video metadata');
+      const src='/media/uploads/'+fileId+'.mp4';
+      const existing=ctx.getDoc().assets.find(a=>a.src===src);
+      if(existing) return sendResult(call.id,true,{assetId:existing.id});
+      const id=crypto.randomUUID();
+      ctx.commands.addAsset({id,name,kind:'video',src,durationInFrames:Number(durationInFrames),width:Number(width),height:Number(height)});
+      await nextPaint();
+      await saveProject(projectId,ctx.getDoc(),{strict:true});
+      return sendResult(call.id,true,{assetId:id});
+    } catch(error){return sendResult(call.id,false,String(error));}
+  }
   if (call.name !== restartTool.name && call.name !== progressTool.name && call.name !== transcriptTool.name && call.name !== previewTool.name && call.name !== capturePreviewTool.name && call.name !== layersTool.name && call.name !== titleTool.name && !TOOL_SCHEMAS.some((tool) => tool.name === call.name)) {
     await sendResult(call.id, false, `unknown OpenChatCut tool ${call.name}`);
     return;
@@ -279,6 +296,22 @@ export function useExternalAgentBridge(ctx: AgentContext, projectId: string, pla
         await new Promise<void>(resolve => setTimeout(resolve, 600));
       }
     };
+    const local = async () => {
+      const desktop=window.openChatCutDesktop;
+      if(!desktop?.localPoll || !desktop.localResult) return;
+      while(!controller.signal.aborted){
+        try {
+          const call=await desktop.localPoll!(projectId);
+          if(call){
+            // Restart and preview captures require their normal desktop lifecycle.
+            await executeExternalCall(call,ctxRef.current,projectId,player,
+              (_id,ok,value)=>desktop.localResult!(projectId,call.id,ok,value));
+          }
+        } catch { /* retry polling */ }
+        await new Promise<void>(resolve=>setTimeout(resolve,500));
+      }
+    };
+    void local();
     void run();
     void monitor();
     return () => { delete document.documentElement.dataset.editorId; controller.abort(); };

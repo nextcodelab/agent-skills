@@ -1,0 +1,15 @@
+{
+  "identity": {
+    "pts": 61440,
+    "time_base": [
+      1,
+      15360
+    ],
+    "origin_seconds": "0",
+    "source_version": "f0aea3af0b80efb05b0a62613754cd578d677ce8c8b2957fe959f7e403b388d2",
+    "width": 640,
+    "decoder": "ffmpeg version 2026-04-22-git-162ad61486-full_build-www.gyan.dev Copyright (c) 2000-2026 the FFmpeg developers",
+    "encoding": "jpeg-q2"
+  },
+  "sha256": "64470dff9397bca80e16e756817668e9641a4f498f1d6838b6399773020444f1"
+}

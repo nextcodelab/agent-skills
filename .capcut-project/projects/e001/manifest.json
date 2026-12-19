@@ -1,0 +1,15 @@
+{
+  "schema_version": "rough_cut.media.v1",
+  "sources": {
+    "Space_Jam_Reveal_-_Vertical_Draft": {
+      "source": "asset://local/Space_Jam_Reveal_-_Vertical_Draft",
+      "source_version": "f0aea3af0b80efb05b0a62613754cd578d677ce8c8b2957fe959f7e403b388d2",
+      "path": "C:\\Users\\Robel\\Videos\\Studios\\Space Jam Reveal - Vertical Draft.mp4",
+      "kind": "video",
+      "duration_ms": 30767,
+      "has_audio": true,
+      "width": 1080,
+      "height": 1920
+    }
+  }
+}

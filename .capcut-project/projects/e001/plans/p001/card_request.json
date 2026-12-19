@@ -1,0 +1,22 @@
+{
+  "card_id": "codeact:4ec33c5a-3c0d-4d9e-9ce1-2f75ec17391a:p001:plan",
+  "plan_digest": "ae381d992615c2fd70936571446da11c6aaa4306e0a8521f70f810ce3d324676",
+  "request": {
+    "project_id": "4ec33c5a-3c0d-4d9e-9ce1-2f75ec17391a",
+    "plan_id": "p001",
+    "plan_sha256": "a05778faca14e8eda83e64b3d10358526281ff07532a2fafe8f9fadee5ca9829",
+    "prompt": "I’ll make a 5-second vertical sample from the opening of your clip, keeping its original sound and existing captions.\n\n- Trim to the first five seconds.\n- Preserve the original framing and sound.\n- Save an editable CapCut cloud draft and render a preview, without AI generation.",
+    "actions": [
+      {
+        "kind": "confirm",
+        "label": "Confirm and edit"
+      },
+      {
+        "kind": "edit",
+        "label": "Modify plan"
+      }
+    ],
+    "edit_placeholder": "Edit the plan directly",
+    "state_capability": "1yIU1zXihb_BfdCQkVWPX_9xayhce3d8NI24yW-npUM"
+  }
+}

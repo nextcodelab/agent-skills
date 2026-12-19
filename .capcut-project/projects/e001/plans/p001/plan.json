@@ -1,0 +1,18 @@
+{
+  "summary": "Five-second vertical Space Jam sample",
+  "presentation": "I’ll make a 5-second vertical sample from the opening of your clip, keeping its original sound and existing captions.\n\n- Trim to the first five seconds.\n- Preserve the original framing and sound.\n- Save an editable CapCut cloud draft and render a preview, without AI generation.",
+  "requirements": [
+    {
+      "id": "duration",
+      "text": "Five-second vertical sample"
+    },
+    {
+      "id": "source",
+      "text": "Use supplied clip and original sound"
+    },
+    {
+      "id": "cost",
+      "text": "No paid AI generation"
+    }
+  ]
+}

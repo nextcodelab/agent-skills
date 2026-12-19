@@ -3,6 +3,7 @@ const path=require('node:path');
 const {spawn}=require('node:child_process');
 const fs=require('node:fs');
 const root=__dirname;
+require('./desktop/local-commands.cjs').registerLocalCommands({ipcMain},'http://127.0.0.1:5199');
 const profile=path.join(root,'.portable-profile');
 fs.mkdirSync(profile,{recursive:true});
 app.setPath('userData',profile);
