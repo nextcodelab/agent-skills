@@ -19,13 +19,16 @@ interface PreviewPanelProps {
   onUpdateCaptions?: (patch: Partial<CaptionsData>) => void;
   onSeedChat?: (text: string) => void;
   onTransformItem?: (id: string, patch: ClipTransform) => void;
+  onAddText?: () => void;
+  onEditText?: (id: string, text: string) => void;
 }
 
-export const PreviewPanel = memo(function PreviewPanel({ state, playerRef, onImport, onUpdateCaptions, onSeedChat, onTransformItem }: PreviewPanelProps) {
+export const PreviewPanel = memo(function PreviewPanel({ state, playerRef, onImport, onUpdateCaptions, onSeedChat, onTransformItem, onAddText, onEditText }: PreviewPanelProps) {
   const t = useT();
   const duration = timelineDuration(state);
   const inputRef = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
+  const [editingText, setEditingText] = useState<string | null>(null);
   const [showSafe, setShowSafe] = useState(false);
   // 全屏预览(` 快捷键/时间线工具栏按钮把 Player 全屏)时露出 Player
   // 自带控制条;编辑态仍走时间线 transport,不显示双套控制。
@@ -58,6 +61,7 @@ export const PreviewPanel = memo(function PreviewPanel({ state, playerRef, onImp
             {t('选择模式：在画面上拖框选区作为引用')}
           </span>
         )}
+        {onAddText && <button type="button" onClick={onAddText} title="Add editable text clip at the playhead" style={{marginLeft:12,fontSize:11,border:`1px solid ${theme.border}`,background:theme.panelAlt,color:theme.text,borderRadius:5,padding:'3px 9px',cursor:'pointer'}}>+ Text</button>}
         {state.items.length > 0 && (
           <button type="button" onClick={() => setShowSafe((v) => !v)}
             title={t('切换标题/动作安全区参考框（竖屏成片构图辅助）')}
@@ -114,8 +118,9 @@ export const PreviewPanel = memo(function PreviewPanel({ state, playerRef, onImp
             />
             {showSafe && <SafeZoneOverlay />}
             {!pickMode && !fullscreen && onTransformItem && state.items.filter(item => item.id === state.selectedId && ['video','image','text','solid'].includes(item.kind)).map(item => (
-              <TouchTransformOverlay key={item.id} item={item} state={state} playerRef={playerRef} onCommit={onTransformItem} />
+              <TouchTransformOverlay key={item.id} item={item} state={state} playerRef={playerRef} onCommit={onTransformItem} onEditText={onEditText ? () => setEditingText(item.id) : undefined} />
             ))}
+            {editingText && onEditText && <div style={{position:'absolute',inset:0,zIndex:6,display:'grid',placeItems:'center',background:'#0008'}}><textarea autoFocus aria-label="Edit text clip" defaultValue={String(state.items.find(i=>i.id===editingText)?.props?.text??'')} onKeyDown={e=>{if(e.key==='Escape')setEditingText(null);if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){onEditText(editingText,e.currentTarget.value);setEditingText(null);}}} onBlur={e=>{onEditText(editingText,e.currentTarget.value);setEditingText(null);}} style={{width:'75%',minHeight:85,background:'#202329',color:'#fff',fontSize:20,padding:12,border:'1px solid #68b8a7',borderRadius:6}} /></div>}
             {pickMode && <RegionPickOverlay state={state} playerRef={playerRef} />}
             {!pickMode && !fullscreen && onUpdateCaptions && (
               <CaptionPreviewEditor state={state} playerRef={playerRef} onUpdateCaptions={onUpdateCaptions} onSeedChat={onSeedChat} />
@@ -207,9 +212,10 @@ function SafeZoneOverlay() {
 /** Surface/tablet gestures edit the selected visual clip, not the Player viewport.
  * Pointer Events also support pen and mouse. Commit once per gesture for undo.
  * This overlay is disabled while the region picker or fullscreen is active. */
-function TouchTransformOverlay({item,state,playerRef,onCommit}:{
+function TouchTransformOverlay({item,state,playerRef,onCommit,onEditText}:{
   item:TimelineItem; state:TimelineState; playerRef:RefObject<PlayerRef|null>;
   onCommit:(id:string,patch:ClipTransform)=>void;
+  onEditText?:()=>void;
 }) {
   const pointers=useRef(new Map<number,{x:number;y:number}>());
   const baseline=useRef<{centerX:number;centerY:number;distance:number;angle:number;transform:Required<ClipTransform>}|null>(null);
@@ -237,6 +243,7 @@ function TouchTransformOverlay({item,state,playerRef,onCommit}:{
   return <div aria-label="Drag, pinch or rotate selected clip" title="Drag to move; pinch to scale; twist to rotate"
     style={{position:'absolute',inset:0,zIndex:3,touchAction:'none',cursor:'move',
       border:'1px solid rgba(80,220,200,.7)',boxSizing:'border-box'}}
+    onDoubleClick={item.kind==='text'?onEditText:undefined}
     onPointerDown={e=>{
       if(!active()||(e.pointerType==='mouse'&&e.button!==0))return;
       e.preventDefault();e.currentTarget.setPointerCapture(e.pointerId);
