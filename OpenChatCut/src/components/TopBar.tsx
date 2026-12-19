@@ -31,6 +31,7 @@ interface TopBarProps {
   exporting?: boolean;
   onHome?: () => void;
   onRename?: (name: string) => void;
+  onDocumentation?: () => void;
 }
 
 // one right-side icon button (monochrome lucide, hover-lit)
@@ -45,7 +46,7 @@ function TBtn({ icon, title, onClick, disabled }: { icon: IconName; title: strin
   );
 }
 
-export function TopBar({ projectName, canUndo, canRedo, exporting, onHome, onRename }: TopBarProps) {
+export function TopBar({ projectName, canUndo, canRedo, exporting, onHome, onRename, onDocumentation }: TopBarProps) {
   const t = useT();
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(projectName);
@@ -78,6 +79,7 @@ export function TopBar({ projectName, canUndo, canRedo, exporting, onHome, onRen
       {/* right: undo · redo · shortcuts · history · layout · export · avatar */}
       <TBtn icon="undo" title={t('撤销')} onClick={() => invokeAction('undo', undefined, 'toolbar')} disabled={!canUndo} />
       <TBtn icon="redo" title={t('重做')} onClick={() => invokeAction('redo', undefined, 'toolbar')} disabled={!canRedo} />
+      <button type="button" onClick={onDocumentation} title="Browse documentation" aria-label="Documentation" style={{border:0,background:'transparent',color:theme.textDim,cursor:'pointer',fontSize:12,padding:'4px 7px'}}>Docs</button>
       <TBtn icon="keyboard" title={t('编辑快捷键')} onClick={() => invokeAction('keyboard-shortcuts', undefined, 'toolbar')} />
       <TBtn icon="palette" title={t('设计风格(品牌)')} onClick={() => invokeAction('open-design', undefined, 'toolbar')} />
       <SkinPicker />
