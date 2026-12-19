@@ -1,7 +1,9 @@
+import {registerSkillPicker} from './skill-documents.mjs';
+import {stat} from 'node:fs/promises';
 import './chdir-first.ts';
 import { dirname, isAbsolute, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { app, BrowserWindow, dialog, ipcMain, type OpenDialogOptions } from 'electron';
+import { app, BrowserWindow, dialog, ipcMain, shell, type OpenDialogOptions } from 'electron';
 import { startEmbeddedServer } from './embedded-server.ts';
 import { preparePackagedRuntime } from './packaged-runtime.ts';
 
@@ -19,13 +21,30 @@ const SMOKE_RENDER = process.env.CC_SMOKE_RENDER === '1';
 const SMOKE_TIMEOUT_MS = SMOKE_RENDER ? 240_000 : 90_000;
 
 function registerDesktopHandlers(): void {
+  ipcMain.handle('openchatcut:open-folder', async (event, directory: unknown) => {
+    const sender = event.senderFrame ? new URL(event.senderFrame.url) : null;
+    if (sender?.protocol !== 'http:' || sender.hostname !== '127.0.0.1'
+      || typeof directory !== 'string' || !isAbsolute(directory) || directory.startsWith('\\')) return 'Folder unavailable';
+    const info = await stat(directory).catch(() => null);
+    return info?.isDirectory() ? shell.openPath(directory) : 'Folder unavailable';
+  });
+  ipcMain.handle('openchatcut:restart', (event,projectId?:string) => {
+    const sender = event.senderFrame ? new URL(event.senderFrame.url) : null;
+    if (sender?.protocol !== 'http:' || sender.hostname !== '127.0.0.1') return;
+    if(projectId!==undefined){
+      if(typeof projectId!=='string'||!/^[a-f0-9-]{36}$/i.test(projectId)||sender.hash!=='#/editor/'+projectId) throw Error('Wrong project');
+      const args=process.argv.slice(1).filter(a=>!a.startsWith('--open-project='));
+      app.relaunch({args:[...args,'--open-project='+projectId]});
+    } else app.relaunch();
+    app.quit();
+  });
   ipcMain.handle('openchatcut:select-directory', async (event, requestedPath: unknown) => {
     const parent = BrowserWindow.fromWebContents(event.sender);
     const requested = typeof requestedPath === 'string' && isAbsolute(requestedPath)
       ? requestedPath
       : app.getPath('videos');
     const options: OpenDialogOptions = {
-      title: '选择素材保存目录',
+      title: 'Choose an OpenChatCut output folder',
       defaultPath: requested,
       properties: ['openDirectory', 'createDirectory'],
     };
@@ -96,6 +115,7 @@ async function boot(): Promise<void> {
     });
   }
   const { origin } = await startEmbeddedServer(DIST_DIR);
+  registerSkillPicker({ipcMain,dialog,BrowserWindow},origin,join(app.getPath('documents'),'OpenChatCut','assets','skills'));
   console.log(`[desktop] embedded server at ${origin}`);
 
   const win = new BrowserWindow({
@@ -111,7 +131,8 @@ async function boot(): Promise<void> {
       spellcheck: false,
     },
   });
-  await win.loadURL(`${origin}/`);
+  const reopen=process.argv.find(a=>/^--open-project=[a-f0-9-]{36}$/i.test(a))?.split('=')[1];
+  await win.loadURL(origin+'/'+(reopen?'#/editor/'+reopen:''));
 
   if (SMOKE) {
     await smokeProbe(origin, win);

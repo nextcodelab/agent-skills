@@ -35,6 +35,7 @@ import { useT } from '../../i18n/locale';
 import type { TimelineShortcutApi } from '../../shortcuts/timelineApi';
 
 interface TimelineProps {
+  doc: import('../../editor/types').ProjectDoc;
   onEditHere: (pin:ReturnType<typeof pinClip>)=>void;
   state: TimelineState;
   commands: EditorCommands;
@@ -42,6 +43,7 @@ interface TimelineProps {
   /** project id for playhead continuity across reloads */
   workspace:"Editor"|"Reels";
   projectName?: string;
+  creativeMode?: string|null;
   projectId?: string;
   /** record a mic voiceover → upload the blob → drop it on an audio track */
   onRecordVoiceover?: (blob: Blob) => void;
@@ -49,7 +51,7 @@ interface TimelineProps {
   shortcutApiRef?: RefObject<TimelineShortcutApi | null>;
 }
 
-export function Timeline({ workspace, projectName, onEditHere, state, commands, playerRef, projectId, onRecordVoiceover, shortcutApiRef }: TimelineProps) {
+export function Timeline({ doc, creativeMode, workspace, projectName, onEditHere, state, commands, playerRef, projectId, onRecordVoiceover, shortcutApiRef }: TimelineProps) {
   const t = useT();
   const empty = state.items.length === 0;
   const total = empty ? 0 : timelineDuration(state);
@@ -167,11 +169,13 @@ export function Timeline({ workspace, projectName, onEditHere, state, commands, 
     return () => ro.disconnect();
   }, []);
 
-  // equal-height tracks; scale via Alt+wheel. (collapse UI removed — always full row)
-  // Duck role is set via agent edit_track / track menu — not permanent track-header widgets.
-  const rowHeightOf = (_id: TrackId) => {
-    return Math.max(MIN_ROW, Math.min(MAX_ROW * trackScale, TRACK_ROW * trackScale));
-  };
+  const [heights, setHeights] = usePersistedState<Record<string,number>>('cc.laneHeights.v1',{});
+  const rowKey = (id:TrackId) => JSON.stringify([projectId,timelineId,id]);
+  const clampHeight = (n:number) => Math.max(MIN_ROW,Math.min(MAX_ROW,Math.round(n)));
+  const rowHeightOf = (id:TrackId) => clampHeight((heights[rowKey(id)] ??
+    (metaOf(id).kind==='video' ? TRACK_ROW : MIN_ROW))*trackScale);
+  const resize = (id:TrackId, value:number) => setHeights(old=>({...old,[rowKey(id)]:clampHeight(value)/trackScale}));
+  const sizing = useRef<{y:number;initial:number}|null>(null);
   const tracksHeight = trackIds.reduce((sum, id) => sum + rowHeightOf(id), 0);
   const majorSec = rulerMajorSeconds(px, state.fps);
   const majorFrames = Math.max(1, Math.round(majorSec * state.fps));
@@ -251,7 +255,7 @@ export function Timeline({ workspace, projectName, onEditHere, state, commands, 
     <section className="cc-timeline" style={{ flex: 1, borderLeft: `0.5px solid ${theme.border}`, background: theme.bg, display: 'flex', flexDirection: 'column', minHeight: 0, overflow: 'hidden', position: 'relative' }}>
       {/* marker note editor (click a pin → note popup) */}
       {editing && <MarkerEditor editing={editing} fps={state.fps} commands={commands} onClose={() => setEditMarker(null)} />}
-      <TimelineToolbar resetPlayer={()=>{playerRef.current?.pause();playerRef.current?.seekTo(0);}}
+      <TimelineToolbar doc={doc} resetPlayer={()=>{playerRef.current?.pause();playerRef.current?.seekTo(0);}}
         state={state} commands={commands}
         editMode={editMode}
         placeMode={placeMode} setPlaceMode={setPlaceMode}
@@ -315,6 +319,29 @@ export function Timeline({ workspace, projectName, onEditHere, state, commands, 
                   duckMenuPos={duckMenu?.id === trackId ? duckMenu : null}
                   onCloseDuckMenu={() => setDuckMenu(null)}
                 >
+                  <div role="separator" tabIndex={0} aria-orientation="horizontal" aria-label={'Resize '+alias}
+                    aria-valuenow={rowHeightOf(trackId)} aria-valuemin={MIN_ROW} aria-valuemax={MAX_ROW}
+                    className="cc-lane-grip" title={alias+' · '+rowHeightOf(trackId)+' px · Drag to resize · Double-click to reset'}
+                    onDoubleClick={()=>resize(trackId,meta.kind==='video'?TRACK_ROW:MIN_ROW)}
+                    onKeyDown={e=>{
+                      if(!['ArrowUp','ArrowDown','Home','End'].includes(e.key))return;
+                      e.stopPropagation(); e.preventDefault();
+                      resize(trackId,e.key==='Home'?MIN_ROW:e.key==='End'?MAX_ROW:rowHeightOf(trackId)+(e.key==='ArrowDown'?4:-4));
+                    }}
+                    onPointerDown={e=>{
+                      if(e.button!==0)return;
+                      e.preventDefault();e.stopPropagation();
+                      sizing.current={y:e.clientY,initial:rowHeightOf(trackId)};
+                      e.currentTarget.setPointerCapture(e.pointerId);
+                    }}
+                    onPointerMove={e=>{
+                      const drag=sizing.current;
+                      if(!drag||!e.currentTarget.hasPointerCapture(e.pointerId))return;
+                      e.stopPropagation();
+                      resize(trackId,drag.initial+e.clientY-drag.y);
+                    }}
+                    onLostPointerCapture={()=>{sizing.current=null;}}
+                  />
                   {captionMenu?.id === trackId && (
                     <CaptionStyleMenu
                       state={state} commands={commands} trackId={trackId} pos={captionMenu}
@@ -405,7 +432,7 @@ export function Timeline({ workspace, projectName, onEditHere, state, commands, 
             const connection=await fetch('/api/external-agent/frame-context?'+query,{headers:{'x-editor-local':'1'},signal:AbortSignal.timeout(1500)})
               .then(async r=>r.ok?await r.json() as {folder:string;connected:boolean}:undefined).catch(()=>undefined);
             const text=framePrompt({...pin,timelineId:timelineId??''},{
-              workspace,origin:location.origin,folder:connection?.folder,connected:connection?.connected,
+              creativeMode,workspace,origin:location.origin,folder:connection?.folder,connected:connection?.connected,
               projectName,projectId,sequence:(state as {name?:string}).name,
               kind:item.kind,width:state.width,height:state.height,
               locked:!!state.tracks?.[item.track]?.locked,zoneIn,zoneOut

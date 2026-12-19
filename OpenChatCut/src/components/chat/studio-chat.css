@@ -1,23 +1,24 @@
-.studio-chat{background:#181818!important;color:#ccc;font:13px/1.52 "Segoe UI",sans-serif}
-.studio-chat .cc-chat-header{background:#181818;border-bottom:1px solid #303030}
-.studio-history{flex:1;min-height:0;overflow:auto;scrollbar-width:thin;padding:0 15px;overflow-wrap:anywhere}
-.studio-history section{padding:16px 0;border-bottom:1px solid #303030}
+ .studio-chat{background:var(--cc-panel)!important;color:var(--cc-text);font:12px/1.5 "Segoe UI",sans-serif}
+.studio-chat .cc-chat-header{background:var(--cc-panel);border-bottom:1px solid var(--cc-border)}
+.studio-history{flex:1;min-height:0;overflow:auto;padding:0 12px;overflow-wrap:anywhere}
+.studio-history section{padding:12px 0;border-bottom:1px solid var(--cc-border)}
 .studio-history header,.studio-route{display:flex;align-items:center;gap:6px}
-.studio-history header{font-weight:600;color:#efefef}
-.studio-history code,.studio-route span{margin-left:auto;color:#aaa;font-size:11px}
-.studio-history p{white-space:pre-wrap;margin:6px 0 14px}
+.studio-history header{font-weight:600;color:var(--cc-text-strong)}
+.studio-history code,.studio-route span{margin-left:auto;color:var(--cc-text-dim);font-size:11px}
+.studio-history p{white-space:pre-wrap;margin:6px 0 12px}
 .studio-history p:last-child{margin-bottom:0}
-.studio-history header span,.studio-history small{color:#75beff}
-.studio-start{padding-top:24px}
-.studio-start strong{font-size:16px}
-.studio-start button,.studio-route select{background:#252526;color:#ddd;border:1px solid #414141;border-radius:4px;padding:5px 7px;font:12px "Segoe UI";cursor:pointer}
-.studio-start button{display:block;margin:6px 0}
-.studio-start button:hover,.studio-chat .cc-chat-composer:focus-within{border-color:#3794ff!important}
-.studio-route{margin-bottom:8px;flex-wrap:wrap}
-.studio-chat .cc-chat-composer,.studio-chat textarea{background:#222!important;color:#eee!important}
-.studio-chat .cc-chat-composer{border:1px solid #454545!important;border-radius:7px!important}
-.studio-chat .cc-chat-send-btn:enabled{background:#0078d4!important;color:white!important}
-.edit-pin{background:#17283a;border-left:2px solid #63b6ff;border-radius:5px;padding:8px 10px;margin-bottom:7px;color:#a6d5ff;font-size:12px;line-height:1.7}
-.edit-pin strong{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#ebf6ff}
-.edit-pin button{border:1px solid #436482;border-radius:5px;background:#213951;color:#dbedff;padding:3px 7px;cursor:pointer}
-.edit-pin button:hover{background:#325578}
+.studio-history header span,.studio-history small{color:var(--cc-text-muted)}
+.studio-start{padding-top:16px}
+.studio-start strong{font-size:14px}
+.studio-start button,.studio-route select{background:var(--cc-panel-alt);color:var(--cc-text);border:1px solid var(--cc-border);border-radius:3px;padding:3px 7px;font:12px "Segoe UI",sans-serif;cursor:pointer;min-height:24px}
+.studio-start button{display:block;margin:4px 0}
+.studio-start button:hover{background:var(--cc-hover)}
+.studio-route{margin-bottom:6px;flex-wrap:wrap}
+.studio-chat .cc-chat-composer,.studio-chat textarea{background:var(--cc-inset)!important;color:var(--cc-text)!important}
+.studio-chat .cc-chat-composer{border:1px solid var(--cc-border-light)!important;border-radius:4px!important}
+.studio-chat .cc-chat-composer:focus-within{border-color:var(--cc-accent)!important}
+.studio-chat .cc-chat-send-btn:enabled{background:var(--cc-accent)!important;color:var(--cc-on-accent)!important}
+.edit-pin{background:var(--cc-panel-alt);border-left:2px solid var(--cc-accent);border-radius:3px;padding:6px 8px;margin-bottom:6px;color:var(--cc-text-muted);font-size:12px;line-height:1.5}
+.edit-pin strong{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--cc-text-strong)}
+.edit-pin button{border:1px solid var(--cc-border);border-radius:3px;background:var(--cc-panel);color:var(--cc-text);padding:2px 6px;cursor:pointer}
+.edit-pin button:hover{background:var(--cc-hover)}

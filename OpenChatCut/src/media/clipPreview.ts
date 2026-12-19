@@ -13,6 +13,7 @@ export interface ClipPreview {
   durationMs: number;
   /** 视频帧条 URL(仅 video;未就绪/失败为 null) */
   stripUrl: string | null;
+  cellWidth?: number;
 }
 
 type Entry = { value: ClipPreview | null; promise: Promise<void> | null; listeners: Set<() => void> };
@@ -38,15 +39,18 @@ async function load(src: string, wantStrip: boolean, e: Entry): Promise<void> {
   const wave = await fetch(`/api/waveform?${q}`)
     .then((r) => (r.ok ? r.json() as Promise<{ peaks?: number[]; peaksPerSecond?: number; durationMs?: number }> : null))
     .catch(() => null);
-  // 帧条只探一次可用性:成功就把 URL 交给 CSS 背景(浏览器自己缓存字节)
-  const stripUrl = wantStrip
-    ? await fetch(`/api/filmstrip?${q}`).then((r) => (r.ok ? `/api/filmstrip?${q}` : null)).catch(() => null)
-    : null;
+  const url = '/api/filmstrip?v=hd1&'+q;
+  const strip = wantStrip ? await fetch(url).catch(()=>null) : null;
+  const cellWidth = Number(strip?.headers.get('X-Cell-Width'));
+  const stripUrl = wantStrip ? (strip?.ok ? url : '/api/filmstrip?'+q) : null;
+  if (strip?.ok) await strip.arrayBuffer().catch(()=>null);
   e.value = {
     peaks: wave?.peaks ?? [],
-    peaksPerSecond: wave?.peaksPerSecond ?? 100,
+    // Long clips are downsampled to a bounded bin count, including in older caches.
+    peaksPerSecond: wave?.durationMs && wave.peaks?.length
+      ? wave.peaks.length*1000/wave.durationMs : wave?.peaksPerSecond ?? 100,
     durationMs: wave?.durationMs ?? 0,
-    stripUrl,
+    stripUrl, cellWidth,
   };
   for (const fn of e.listeners) fn();
 }
@@ -56,7 +60,7 @@ async function load(src: string, wantStrip: boolean, e: Entry): Promise<void> {
  * kind 决定要不要帧条(video 才要);非本机素材直接返回 null。
  */
 export function useClipPreview(src: string | undefined, kind: string): ClipPreview | null {
-  const key = isPreviewable(src) ? src : '';
+  const key = isPreviewable(src) ? kind+':'+src : '';
   const wantStrip = kind === 'video';
   const [, bump] = useState(0);
 
@@ -66,34 +70,12 @@ export function useClipPreview(src: string | undefined, kind: string): ClipPrevi
     const onChange = () => bump((n) => n + 1);
     e.listeners.add(onChange);
     if (!e.value && !e.promise) {
-      e.promise = load(key, wantStrip, e).finally(() => { e.promise = null; });
+      e.promise = load(src!, wantStrip, e).finally(() => { e.promise = null; });
     }
     return () => { e.listeners.delete(onChange); };
-  }, [key, wantStrip]);
+  }, [key, wantStrip, src]);
 
   return key ? entryFor(key).value : null;
-}
-
-/**
- * 片段内的几何映射:
- * 片段左边缘对齐源帧 srcIn,每个时间线像素前进 playbackRate/px 源帧。
- * 帧条整条覆盖 [0, 源时长),故 CSS 背景横向尺寸 = 源帧数 × px / rate,
- * 横向位移 = -srcIn × px / rate。
- */
-export function filmstripBackground(
-  preview: ClipPreview,
-  { px, fps, srcInFrame, playbackRate }: { px: number; fps: number; srcInFrame: number; playbackRate: number },
-): { backgroundImage: string; backgroundSize: string; backgroundPositionX: string } | null {
-  if (!preview.stripUrl || !preview.durationMs) return null;
-  const rate = playbackRate > 0 ? playbackRate : 1;
-  const srcFrames = (preview.durationMs / 1000) * fps;
-  const fullW = (srcFrames * px) / rate;
-  if (!(fullW > 0)) return null;
-  return {
-    backgroundImage: `url(${preview.stripUrl})`,
-    backgroundSize: `${fullW.toFixed(1)}px 100%`,
-    backgroundPositionX: `${(-(srcInFrame * px) / rate).toFixed(1)}px`,
-  };
 }
 
 /**
@@ -110,7 +92,7 @@ export function peaksPath(
   const { peaks, peaksPerSecond } = preview;
   if (!peaks.length || widthPx <= 0) return '';
   const rate = playbackRate > 0 ? playbackRate : 1;
-  const cols = Math.max(1, Math.min(2000, Math.floor(widthPx / 2)));
+  const cols = Math.max(1, Math.min(12000, Math.floor(widthPx / 2)));
   const mid = height / 2;
   const perFrame = peaksPerSecond / fps; // 一源帧对应多少个峰值
   const startIdx = srcInFrame * perFrame;
@@ -123,7 +105,7 @@ export function peaksPath(
     const lo = Math.max(0, Math.floor(from));
     const hi = Math.min(peaks.length - 1, Math.max(lo, Math.ceil(to) - 1));
     for (let i = lo; i <= hi; i += 1) if (peaks[i]! > peak) peak = peaks[i]!;
-    const amp = Math.max(0.5, peak * (mid - 0.5));
+    const amp = Math.max(0.6, Math.sqrt(peak) * (mid - 0.5));
     const x = ((c + 0.5) / cols) * widthPx;
     out.push(`M${x.toFixed(1)} ${(mid - amp).toFixed(1)}V${(mid + amp).toFixed(1)}`);
   }

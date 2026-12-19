@@ -34,7 +34,20 @@ let uploadsDirProvider = () => UPLOAD_DIR;
 let linkedDir = null; // <serveUrl>/media/uploads symlink 当前指向;目录变化时重连
 
 /** @param {() => string} fn 返回当前素材目录绝对路径 */
-export function setUploadsDirProvider(fn) { uploadsDirProvider = fn; }
+let uploadPathForRender = (value) => value;
+export function setUploadsDirProvider(fn, resolvePath) {
+  uploadsDirProvider = fn;
+  uploadPathForRender = resolvePath ?? ((value) => value);
+}
+
+function withRenderMediaPaths(value) {
+  if (typeof value === 'string') return uploadPathForRender(value);
+  if (Array.isArray(value)) return value.map(withRenderMediaPaths);
+  if (value && typeof value === 'object') {
+    return Object.fromEntries(Object.entries(value).map(([key, child]) => [key, withRenderMediaPaths(child)]));
+  }
+  return value;
+}
 
 async function buildServeUrl() {
   const serveUrl = await buildBundle(undefined);
@@ -136,7 +149,7 @@ export async function renderTimeline({ state, outputLocation, onProgress, codec 
   if (!outputLocation) throw new Error('renderTimeline: outputLocation is required');
 
   const serveUrl = await getServeUrl();
-  const inputProps = { state };
+  const inputProps = { state: withRenderMediaPaths(state) };
 
   const composition = await selectComposition({ serveUrl, id: COMPOSITION_ID, inputProps, browserExecutable: browserExecutable() });
 
@@ -175,7 +188,7 @@ export async function renderClip({ state, outputLocation, codec = 'vp8', transpa
   }
   if (!outputLocation) throw new Error('renderClip: outputLocation is required');
   const serveUrl = await getServeUrl();
-  const inputProps = { state, transparent };
+  const inputProps = { state: withRenderMediaPaths(state), transparent };
   const composition = await selectComposition({ serveUrl, id: COMPOSITION_ID, inputProps, browserExecutable: browserExecutable() });
   await renderMedia({
     serveUrl,
@@ -212,7 +225,7 @@ export async function renderTimelineStills({ state, frames, puppeteerInstance })
   if (!state || !Array.isArray(state.items)) throw new Error('renderTimelineStills: state.items required');
   if (!Array.isArray(frames) || !frames.length) throw new Error('renderTimelineStills: frames[] required');
   const serveUrl = await getServeUrl();
-  const inputProps = { state };
+  const inputProps = { state: withRenderMediaPaths(state) };
   // Reuse one browser for the batch when caller doesn't pass one — opening Chrome
   // per frame was the dominant cost of view_*_frames.
   const { openBrowser } = await import('@remotion/renderer');

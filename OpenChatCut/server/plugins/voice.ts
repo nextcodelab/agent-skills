@@ -1,11 +1,10 @@
 import { randomUUID } from 'node:crypto';
 import { mkdir, rename, unlink, writeFile } from 'node:fs/promises';
 import { spawn } from 'node:child_process';
-import { join } from 'node:path';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { Plugin } from 'vite';
 
-import { uploadDir } from '../media-dir.ts';
+import { generatedAssetLocation, type AssetEngine } from '../media-dir.ts';
 
 const DOUBAO_VOICES: Record<string, string> = {
   vivi: 'zh_female_vv_uranus_bigtts', xiaohe: 'zh_female_xiaohe_uranus_bigtts',
@@ -216,12 +215,10 @@ async function probeDuration(file: string): Promise<number> {
   });
 }
 
-async function saveAudio(bytes: Buffer, pitch: number): Promise<{ path: string; durationSeconds: number }> {
+async function saveAudio(bytes: Buffer, pitch: number, engine: AssetEngine): Promise<{ path: string; durationSeconds: number }> {
   if (!bytes.length) throw new Error('voice provider returned empty audio');
-  const dir = uploadDir();
-  await mkdir(dir, { recursive: true });
-  const filename = `${randomUUID()}.mp3`;
-  const file = join(dir, filename);
+  const {directory, filename, file} = generatedAssetLocation(engine, randomUUID(), 'mp3');
+  await mkdir(directory, {recursive: true});
   await writeFile(file, bytes);
   await pitchShift(file, pitch);
   return { path: `/media/uploads/${filename}`, durationSeconds: await probeDuration(file) };
@@ -277,7 +274,7 @@ export function voiceGenerationPlugin(options: VoiceOptions): Plugin {
           const bytes = input.provider === 'elevenlabs' ? await elevenLabs(options, input)
             : input.provider === 'doubao' ? await doubao(options, input)
             : await minimax(options, input);
-          sendJson(res, 200, await saveAudio(bytes, input.provider === 'doubao' ? input.pitch ?? 0 : 0));
+          sendJson(res, 200, await saveAudio(bytes, input.provider === 'doubao' ? input.pitch ?? 0 : 0, input.provider));
         } catch (error) {
           const message = error instanceof Error ? error.message : String(error);
           server.config.logger.error(`[generate:voice] ${message}`);

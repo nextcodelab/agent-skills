@@ -1,3 +1,8 @@
+import {mkdir} from 'node:fs/promises';
+import {join} from 'node:path';
+import {randomUUID} from 'node:crypto';
+import {activeProjectsDirectory, DEFAULT_PROJECTS_DIR} from './project-store.ts';
+import {getKey} from '../keystore.ts';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { Plugin } from 'vite';
 import { keyStatus, setKeys } from '../keystore.ts';
@@ -61,12 +66,31 @@ export function settingsPlugin(): Plugin {
           }
           if (req.method === 'POST') {
             const patch = await readBody(req);
+            if ('EXPORT_DIR' in patch) {
+              const checked = await checkMediaDir(String(patch.EXPORT_DIR ?? ''));
+              if (!checked.ok) throw new Error(checked.error ?? 'Invalid export directory');
+            }
+            delete patch.PROJECTS_SOURCE_DIR;
+            delete patch.PROJECTS_MIGRATION_ID;
+            if ('PROJECTS_DIR' in patch) {
+              const requested = String(patch.PROJECTS_DIR ?? '');
+              const checked = await checkMediaDir(requested);
+              if (!checked.ok) throw new Error(checked.error ?? 'Invalid Projects folder');
+              const next = expandMediaDir(requested) ?? DEFAULT_PROJECTS_DIR;
+              const active = activeProjectsDirectory();
+              const pending = expandMediaDir(getKey('PROJECTS_DIR')) ?? DEFAULT_PROJECTS_DIR;
+              if (next !== pending) {
+                patch.PROJECTS_SOURCE_DIR = next === active ? '' : active;
+                patch.PROJECTS_MIGRATION_ID = next === active ? '' : randomUUID();
+              }
+            }
             const previousMediaDir = uploadDir();
             if ('MEDIA_DIR' in patch) {
               const rawMediaDir = String(patch.MEDIA_DIR ?? '');
               const checked = await checkMediaDir(rawMediaDir);
               if (!checked.ok) throw new Error(checked.error ?? 'invalid media directory');
               const nextMediaDir = expandMediaDir(rawMediaDir) ?? DEFAULT_UPLOAD_DIR;
+              await mkdir(join(nextMediaDir, '.cache'), {recursive: true});
               await syncUploadDirectories(
                 previousMediaDir,
                 nextMediaDir,

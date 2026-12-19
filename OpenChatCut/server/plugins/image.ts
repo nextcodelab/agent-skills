@@ -1,10 +1,10 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { randomUUID } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
-import { extname, join } from 'node:path';
+import { extname } from 'node:path';
 import type { Plugin } from 'vite';
 
-import { isSafeUploadName, resolveUploadFile, uploadDir } from '../media-dir.ts';
+import { isSafeUploadName, resolveUploadFile, generatedAssetLocation, type AssetEngine } from '../media-dir.ts';
 const ASPECTS = new Set(['1:1', '16:9', '9:16', '4:3', '3:4', '3:2', '2:3', '4:5', '5:4', '21:9']);
 const SIZES = new Set(['1K', '2K', '4K']);
 const QUALITIES = new Set(['low', 'medium', 'high', 'auto']);
@@ -239,7 +239,7 @@ async function callMinimaxProvider(baseUrl: string, apiKey: string, model: strin
 
 const SAVED_IMAGE_EXTS = new Set(['png', 'jpg', 'jpeg', 'webp']);
 
-async function saveImage(image: ProviderImage): Promise<string> {
+async function saveImage(image: ProviderImage, engine: AssetEngine): Promise<string> {
   let bytes: Buffer;
   let ext = 'png';
   if (image.b64_json) bytes = Buffer.from(image.b64_json, 'base64');
@@ -253,10 +253,9 @@ async function saveImage(image: ProviderImage): Promise<string> {
   } else throw new Error('image provider returned neither bytes nor URL');
 
   if (!bytes.length) throw new Error('image provider returned an empty image');
-  const dir = uploadDir();
-  await mkdir(dir, { recursive: true });
-  const filename = `${randomUUID()}.${ext}`;
-  await writeFile(join(dir, filename), bytes);
+  const {directory, filename, file} = generatedAssetLocation(engine, randomUUID(), ext);
+  await mkdir(directory, {recursive: true});
+  await writeFile(file, bytes);
   return `/media/uploads/${filename}`;
 }
 
@@ -289,7 +288,7 @@ export function imageGenerationPlugin(options: ImagePluginOptions): Plugin {
               model, prompt, quality, count, size: `${width}x${height}`, referencePaths,
             });
           }
-          const paths = await Promise.all(images.map(saveImage));
+          const paths = await Promise.all(images.map(image => saveImage(image, model === 'nano-banana' ? 'gemini' : model === 'image-01' ? 'minimax' : 'openai')));
           sendJson(res, 200, { paths, width, height });
         } catch (error) {
           const message = error instanceof Error ? error.message : String(error);

@@ -1,3 +1,5 @@
+import {getKey} from '../keystore.ts';
+import {expandMediaDir} from '../media-dir.ts';
 import { randomUUID } from 'node:crypto';
 import { access, mkdir, open, readFile, readdir, rename, rm, stat, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
@@ -5,13 +7,28 @@ import { join } from 'node:path';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { Plugin } from 'vite';
 
-const ROOT_DIR = join(homedir(), '.openchatcut');
-const LEGACY_STORE_PATH = join(ROOT_DIR, 'project-store-v1.json');
-const LEGACY_BACKUP_PATH = `${LEGACY_STORE_PATH}.migrated`;
-const STORE_DIR = join(ROOT_DIR, 'project-store-v1');
-const READY_PATH = join(STORE_DIR, '.ready');
-const LOCK_PATH = join(ROOT_DIR, 'project-store-v1.lock');
-const DELETED_PROJECTS_PATH = join(ROOT_DIR, 'deleted-projects-v1.json');
+export const DEFAULT_PROJECTS_DIR = join(homedir(), '.openchatcut');
+let locations: ReturnType<typeof storeLocations> | undefined;
+
+function storeLocations(root: string) {
+  const store = join(root, 'project-store-v1');
+  const legacy = join(root, 'project-store-v1.json');
+  return {
+    root, store, legacy, backup: legacy + '.migrated',
+    ready: join(store, '.ready'),
+    lock: join(root, 'project-store-v1.lock'),
+    deleted: join(root, 'deleted-projects-v1.json'),
+  };
+}
+
+function projectPaths() {
+  return locations ??= storeLocations(expandMediaDir(getKey('PROJECTS_DIR')) ?? DEFAULT_PROJECTS_DIR);
+}
+
+export function activeProjectsDirectory(): string {
+  return projectPaths().root;
+}
+
 const MAX_BODY_BYTES = 64 * 1024 * 1024;
 const LOCK_STALE_MS = 10_000;
 const LOCK_RETRIES = 200;
@@ -140,9 +157,9 @@ export function mergeProjectEntries(
   return result;
 }
 
-async function readLegacyStore(): Promise<{ exists: boolean; store: StoreFile }> {
+async function readLegacyStore(legacyPath = projectPaths().legacy): Promise<{ exists: boolean; store: StoreFile }> {
   try {
-    const parsed: unknown = JSON.parse(await readFile(LEGACY_STORE_PATH, 'utf8'));
+    const parsed: unknown = JSON.parse(await readFile(legacyPath, 'utf8'));
     if (!isRecord(parsed) || parsed.version !== 1 || !validEntries(parsed.entries)) {
       throw new Error('invalid legacy project store');
     }
@@ -155,7 +172,7 @@ async function readLegacyStore(): Promise<{ exists: boolean; store: StoreFile }>
   }
 }
 
-const entryPath = (key: string) => join(STORE_DIR, `${encodeURIComponent(key)}.json`);
+const entryPath = (key: string) => join(projectPaths().store, `${encodeURIComponent(key)}.json`);
 
 async function writeStoredEntry(key: string, value: unknown): Promise<void> {
   const encoded = JSON.stringify(value);
@@ -166,9 +183,9 @@ async function writeStoredEntry(key: string, value: unknown): Promise<void> {
   await rename(temp, target);
 }
 
-async function readDeletedProjects(): Promise<Record<string, number>> {
+async function readDeletedProjects(file = projectPaths().deleted): Promise<Record<string, number>> {
   try {
-    const parsed: unknown = JSON.parse(await readFile(DELETED_PROJECTS_PATH, 'utf8'));
+    const parsed: unknown = JSON.parse(await readFile(file, 'utf8'));
     if (!isRecord(parsed)) throw new Error('invalid deleted project registry');
     const entries = Object.entries(parsed);
     if (!entries.every(([id, deletedAt]) => VALID_PROJECT_ID.test(id) && typeof deletedAt === 'number')) {
@@ -182,13 +199,13 @@ async function readDeletedProjects(): Promise<Record<string, number>> {
 }
 
 async function writeDeletedProjects(projects: Record<string, number>): Promise<void> {
-  const temp = `${DELETED_PROJECTS_PATH}.${process.pid}.${randomUUID()}.tmp`;
+  const temp = `${projectPaths().deleted}.${process.pid}.${randomUUID()}.tmp`;
   await writeFile(temp, JSON.stringify(projects), { encoding: 'utf8', mode: 0o600 });
-  await rename(temp, DELETED_PROJECTS_PATH);
+  await rename(temp, projectPaths().deleted);
 }
 
 async function writeEntries(entries: Record<string, unknown>): Promise<void> {
-  await mkdir(STORE_DIR, { recursive: true, mode: 0o700 });
+  await mkdir(projectPaths().store, { recursive: true, mode: 0o700 });
   const ordered = Object.entries(entries).sort(([left], [right]) => {
     if (left === 'projects') return 1;
     if (right === 'projects') return -1;
@@ -197,13 +214,13 @@ async function writeEntries(entries: Record<string, unknown>): Promise<void> {
   for (const [key, value] of ordered) await writeStoredEntry(key, value);
 }
 
-async function readDirectoryEntries(): Promise<Record<string, unknown>> {
+async function readDirectoryEntries(directory = projectPaths().store): Promise<Record<string, unknown>> {
   const entries: Record<string, unknown> = {};
-  for (const file of await readdir(STORE_DIR)) {
+  for (const file of await readdir(directory)) {
     if (!file.endsWith('.json')) continue;
     const key = decodeURIComponent(file.slice(0, -'.json'.length));
     if (!VALID_KEY.test(key)) throw new Error('invalid project store entry filename');
-    entries[key] = JSON.parse(await readFile(join(STORE_DIR, file), 'utf8'));
+    entries[key] = JSON.parse(await readFile(join(directory, file), 'utf8'));
   }
   return entries;
 }
@@ -212,20 +229,20 @@ const delay = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve,
 
 async function removeStaleLock(): Promise<void> {
   try {
-    if (Date.now() - (await stat(LOCK_PATH)).mtimeMs > LOCK_STALE_MS) await rm(LOCK_PATH, { force: true });
+    if (Date.now() - (await stat(projectPaths().lock)).mtimeMs > LOCK_STALE_MS) await rm(projectPaths().lock, { force: true });
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
   }
 }
 
 async function acquireLock(): Promise<() => Promise<void>> {
-  await mkdir(ROOT_DIR, { recursive: true, mode: 0o700 });
+  await mkdir(projectPaths().root, { recursive: true, mode: 0o700 });
   for (let attempt = 0; attempt < LOCK_RETRIES; attempt += 1) {
     try {
-      const handle = await open(LOCK_PATH, 'wx', 0o600);
+      const handle = await open(projectPaths().lock, 'wx', 0o600);
       return async () => {
         await handle.close();
-        await rm(LOCK_PATH, { force: true });
+        await rm(projectPaths().lock, { force: true });
       };
     } catch (error) {
       if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error;
@@ -238,7 +255,7 @@ async function acquireLock(): Promise<() => Promise<void>> {
 
 async function readyExists(): Promise<boolean> {
   try {
-    await access(READY_PATH);
+    await access(projectPaths().ready);
     return true;
   } catch {
     return false;
@@ -249,17 +266,51 @@ async function migrateLegacyLocked(): Promise<void> {
   if (await readyExists()) return;
   const legacy = await readLegacyStore();
   await writeEntries(legacy.store.entries);
-  await writeFile(READY_PATH, '1\n', { encoding: 'utf8', mode: 0o600 });
+  await writeFile(projectPaths().ready, '1\n', { encoding: 'utf8', mode: 0o600 });
   if (!legacy.exists) return;
-  await rm(LEGACY_BACKUP_PATH, { force: true });
-  await rename(LEGACY_STORE_PATH, LEGACY_BACKUP_PATH);
+  await rm(projectPaths().backup, { force: true });
+  await rename(projectPaths().legacy, projectPaths().backup);
+}
+
+function pendingMigration() {
+  const source = expandMediaDir(getKey('PROJECTS_SOURCE_DIR'));
+  const id = getKey('PROJECTS_MIGRATION_ID');
+  if (!source || source === projectPaths().root || !/^[a-f0-9-]{36}$/i.test(id)) return null;
+  return {source: storeLocations(source), marker: join(projectPaths().store, '.migration-' + id)};
+}
+
+async function needsMigration(marker: string): Promise<boolean> {
+  try { await access(marker); return false; }
+  catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
+    return true;
+  }
+}
+
+async function migrateSelectedFolderLocked(migration: NonNullable<ReturnType<typeof pendingMigration>>) {
+  if (!await needsMigration(migration.marker)) return;
+  const source = await readDirectoryEntries(migration.source.store).catch(async error => {
+    if (error.code !== 'ENOENT') throw error;
+    return (await readLegacyStore(migration.source.legacy)).store.entries;
+  });
+  const existing = await readDirectoryEntries();
+  const deleted = await readDeletedProjects();
+  for (const [id, timestamp] of Object.entries(await readDeletedProjects(migration.source.deleted))) {
+    deleted[id] = Math.max(timestamp, deleted[id] ?? 0);
+  }
+  const merged = mergeProjectEntries(existing, source, new Set(Object.keys(deleted)));
+  await writeEntries(merged);
+  await writeDeletedProjects(deleted);
+  await writeFile(migration.marker, '1', {mode: 0o600});
 }
 
 async function ensureStoreReady(): Promise<void> {
-  if (await readyExists()) return;
+  const migration = pendingMigration();
+  if (await readyExists() && (!migration || !await needsMigration(migration.marker))) return;
   const release = await acquireLock();
   try {
     await migrateLegacyLocked();
+    if (migration) await migrateSelectedFolderLocked(migration);
   } finally {
     await release();
   }
@@ -326,10 +377,10 @@ export async function setStoredEntry(key: string, value: unknown): Promise<void>
 async function purgeProjectLocked(id: string): Promise<void> {
   const deleted = await readDeletedProjects();
   await writeDeletedProjects({ ...deleted, [id]: Date.now() });
-  for (const file of await readdir(STORE_DIR)) {
+  for (const file of await readdir(projectPaths().store)) {
     if (!file.endsWith('.json')) continue;
     const key = decodeURIComponent(file.slice(0, -'.json'.length));
-    if (PROJECT_SCOPED_KEY.exec(key)?.[1] === id) await rm(join(STORE_DIR, file), { force: true });
+    if (PROJECT_SCOPED_KEY.exec(key)?.[1] === id) await rm(join(projectPaths().store, file), { force: true });
   }
   const current = await readEntryFile('projects');
   const projects = Array.isArray(current.value)

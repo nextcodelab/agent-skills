@@ -1,6 +1,5 @@
 import { executeAdvanced } from './agent/tools/advanced-edit';
 import { startChatActivity, endChatActivity } from './agent/activity-store';
-import {ReelsPanel} from './library/ReelsPanel';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { PlayerRef } from '@remotion/player';
 import { theme } from './theme';
@@ -12,6 +11,7 @@ import { LibraryPanel } from './library/LibraryPanel';
 import { PreviewPanel } from './components/PreviewPanel';
 import { InspectorPanel } from './components/InspectorPanel';
 import { Timeline } from './components/timeline/Timeline';
+import { TimelineSkillPicker } from './components/timeline/TimelineSkillPicker';
 import { TimelineTabs } from './components/timeline/TimelineTabs';
 import { Divider } from './components/Divider';
 import { DesignStylePanel } from './components/settings/DesignStylePanel';
@@ -196,7 +196,6 @@ export default function Editor({ initial, project, onHome, onRename }: EditorPro
   const viewportH = typeof window === 'undefined' ? 900 : windowSize.height;
   const [chatW, setChatW] = usePersistedState('openchatcut.chatW.ui-v1', Math.max(CHAT_MIN_W, Math.round(viewportW * 356 / BASELINE_VIEWPORT_W)));
   const [libW, setLibW] = usePersistedState('openchatcut.libW.ui-v1', Math.max(ASSETS_MIN_W, Math.round(viewportW * 406 / BASELINE_VIEWPORT_W)));
-  const [reelsMode,setReelsMode]=useState(false);
   const [timelineH, setTimelineH] = usePersistedState('openchatcut.timelineH.ui-v1', Math.max(TIMELINE_MIN_H, Math.round((viewportH - HEADER_H) * 350 / BASELINE_CONTENT_H)));
   const [chatCollapsed, setChatCollapsed] = usePersistedState('cc.chatCollapsed', false);
   const [inspectorOpen,setInspectorOpen]=usePersistedState('cc.rightInspectorOpen',true);
@@ -555,16 +554,9 @@ export default function Editor({ initial, project, onHome, onRename }: EditorPro
         <Divider orientation="horizontal" onResize={(dy) => setTimelineH((h) => clamp(h - dy, TIMELINE_MIN_H, Math.max(TIMELINE_MIN_H, viewportH - HEADER_H - 323)))} />
       </div>
       <div style={{ gridColumn: '3 / -1', gridRow: 4, display: 'flex', flexDirection: 'column', minHeight: 0, overflow: 'hidden' }}>
-        <div className="workspace-modes" role="group" aria-label="Timeline workspace">
-          <button aria-pressed={!reelsMode} onClick={()=>setReelsMode(false)}>Editor</button>
-          <button aria-pressed={reelsMode} onClick={()=>setReelsMode(true)}>Reels</button>
-        </div>
         <TimelineTabs doc={doc} commands={commands} />
         <div className="timeline-workspace" onPointerDownCapture={e=>{if(e.button===0&&e.target instanceof Element&&e.target.closest('[data-edit-clip]'))setInspectorOpen(true);}}>
-          <aside hidden={!reelsMode} className="reels-dock" aria-label="Reel tools">
-            <ReelsPanel visible={reelsMode} ctx={agentCtx} pause={()=>playerRef.current?.pause()} zone={()=>shortcutApiRef.current?.getZone()}/>
-          </aside>
-        <Timeline workspace={reelsMode?"Reels":"Editor"} projectName={project.name} onEditHere={pin=>{
+        <Timeline doc={doc} creativeMode={creativeMode} workspace="Editor" projectName={project.name} onEditHere={pin=>{
           setChatCollapsed(false);
           setChatSeed({text:"",nonce:Date.now(),pin:{...pin,timelineId:doc.activeTimelineId}});
         }} state={state} commands={commands} playerRef={playerRef}
@@ -580,6 +572,7 @@ export default function Editor({ initial, project, onHome, onRename }: EditorPro
       </div>
       <footer style={{gridColumn:"1 / -1",gridRow:5,display:"flex",alignItems:"center",gap:10,padding:"0 12px",background:"#151c22",borderTop:"1px solid #303941",fontSize:11,color:"#b7c6d0",overflow:"hidden"}}>
         <span style={{color:"#62e3ca",fontSize:15}}>✦</span>
+        <TimelineSkillPicker active={creativeMode} select={changeCreativeMode} />
         <AgentActivityFooter projectId={project.id} />
         <LocalTranscriptionStatus />
         <span>{state.captions?.enabled?"CC on · ":""}{state.fps} fps · {state.width} × {state.height}</span>

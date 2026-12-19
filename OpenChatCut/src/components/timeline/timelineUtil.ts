@@ -6,11 +6,11 @@ import type { TimelineItem, TrackId } from '../../editor/types';
 
 /** sticky track-head: pad 16 + badge+7 icons@20 + 7×gap4 ≈ 200 */
 export const HEADER_W = 212;
-export const MIN_ROW = 34;
+export const MIN_ROW = 64;
 export const RULER_H = 28;
-/** Equal-height tracks without per-row duck controls. */
-export const TRACK_ROW = 56;
-export const MAX_ROW = 72;
+/** Default video lane height in CSS pixels. */
+export const TRACK_ROW = 100;
+export const MAX_ROW = 240;
 // Clip fill by item kind: video/image=blue, audio=green,
 // motion-graphic=pink, text=amber). Video/image also render a media thumbnail on top.
 export const CLIP_COLOR: Record<TimelineItem['kind'], string> = {

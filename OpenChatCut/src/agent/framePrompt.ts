@@ -1,6 +1,8 @@
 import type {EditPin} from './editPin';
 
+import {findSkill} from './skills/skills-catalog';
 type Context={
+  creativeMode?:string|null;
   workspace:"Editor"|"Reels";origin:string;folder?:string;connected?:boolean;
   projectName?:string; projectId?:string; sequence?:string;
   kind:string; width:number; height:number; locked:boolean;
@@ -33,5 +35,7 @@ export function framePrompt(p:EditPin,c:Context){
   }
   if(c.zoneIn!==null&&c.zoneOut!==null&&c.zoneOut>c.zoneIn)
     lines.push('Optional I/O range '+stamp(c.zoneIn)+' to '+stamp(c.zoneOut)+' (out exclusive)');
+  const skill=findSkill(c.creativeMode);
+  if(skill?.id.startsWith('doc-')) lines.push('', 'Read all selected editing guides before editing. Use them only within the requested scope.','Editing guide: '+JSON.stringify({name:skill.name,instructions:skill.body}));
   return [...lines,'','Use the clicked frame as the target. Keep other layers unchanged.','My comment or edit request: '].join('\n');
 }

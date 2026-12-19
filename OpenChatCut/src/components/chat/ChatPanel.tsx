@@ -188,7 +188,7 @@ export function ChatPanel({ currentPosition, ctx, projectId, collapsed, onToggle
           setIssue("Target changed or locked. Right-click the clip again.");
           return;
         }
-        const context={position:pin?{frame:pin.frame}:currentPosition(),pin,fps:state.fps,selected:pin?[pin.id]:state.selectedIds?.length?state.selectedIds:[state.selectedId].filter(Boolean),references:selectedRefs,mode};
+        const context={skillId:creativeMode,position:pin?{frame:pin.frame}:currentPosition(),pin,fps:state.fps,selected:pin?[pin.id]:state.selectedIds?.length?state.selectedIds:[state.selectedId].filter(Boolean),references:selectedRefs,mode};
         const r=await fetch(endpoint,{method:'POST',headers:{'x-editor-local':'1','content-type':'application/json'},body:JSON.stringify({id:crypto.randomUUID(),projectId,message:input,context})});
         if(!r.ok || r.status!==201) throw Error();
         setPin(v=>v===pin?undefined:v);

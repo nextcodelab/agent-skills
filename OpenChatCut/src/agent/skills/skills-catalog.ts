@@ -92,5 +92,26 @@ export function allCreativeSkills(): CreativeSkill[] {
   return [...CREATIVE_SKILLS, ...customSkills];
 }
 
-export const findSkill = (id: string | null | undefined): CreativeSkill | undefined =>
-  id ? (CREATIVE_SKILLS.find((s) => s.id === id) ?? customSkills.find((s) => s.id === id)) : undefined;
+// Keep the project preference backward compatible with single skill IDs.
+// Store only ordered references so edits to a document are picked up next time.
+export function guideIds(id?:string|null):string[] {
+  if(!id?.startsWith('doc-')) return [];
+  const ids=id.startsWith('doc-set:') ? id.slice(8).split(',') : [id];
+  return [...new Set(ids.filter(value=>/^doc-[a-z0-9-]+$/i.test(value)))];
+}
+
+export function guideSelection(ids:string[]):string|null {
+  const unique=[...new Set(ids)];
+  return unique.length>1 ? 'doc-set:'+unique.join(',') : unique[0]??null;
+}
+
+export function findSkill(id:string|null|undefined):CreativeSkill|undefined {
+  if(!id)return;
+  if(!id.startsWith('doc-set:'))return CREATIVE_SKILLS.find(s=>s.id===id)??customSkills.find(s=>s.id===id);
+  const byId=new Map(customSkills.map(s=>[s.id,s]));
+  const guides=guideIds(id).flatMap(key=>byId.get(key)??[]);
+  if(!guides.length)return;
+  const name=guides.length+' editing skills';
+  return {id,name,nameZh:name,scenarios:[],summary:guides.map(s=>s.name).join(' · '),
+    body:guides.map((s,i)=>'## Guide '+(i+1)+' — '+s.name+'\n'+s.body).join('\n\n')};
+}

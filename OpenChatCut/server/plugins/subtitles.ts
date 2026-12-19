@@ -1,3 +1,4 @@
+import { configuredExportDir, saveTextExport } from '../export-folder.ts';
 import { randomUUID } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import type { IncomingMessage, ServerResponse } from 'node:http';
@@ -92,12 +93,19 @@ export function subtitleExportPlugin(): Plugin {
         if (req.method !== 'POST') { sendJson(res, 405, { error: 'method not allowed — use POST' }); return; }
         try {
           const input = validate(await readJson(req));
+          const text = serialize(input.cues, input.format);
+          const output = configuredExportDir();
+          if (output) {
+            const savedPath = await saveTextExport(output, input.name, text);
+            sendJson(res, 200, {status: 'completed', savedPath, name: input.name, format: input.format, cueCount: input.cues.length});
+            return;
+          }
           const dir = uploadDir();
           await mkdir(dir, { recursive: true });
           const filename = `${randomUUID()}.${input.format}`;
           const path = `/media/uploads/${filename}`;
           const downloadUrl = `/generate/subtitles/file/${filename}?name=${encodeURIComponent(input.name)}`;
-          await writeFile(resolve(dir, filename), serialize(input.cues, input.format), 'utf8');
+          await writeFile(resolve(dir, filename), text, 'utf8');
           sendJson(res, 200, { status: 'completed', path, downloadUrl, name: input.name, format: input.format, cueCount: input.cues.length });
         } catch (error) {
           const message = error instanceof Error ? error.message : String(error);

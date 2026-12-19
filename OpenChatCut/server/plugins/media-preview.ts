@@ -10,13 +10,13 @@ import { existsSync } from 'node:fs';
 import { mkdir, mkdtemp, readFile, rename, rm, stat, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { isSafeUploadName, resolveUploadFile, uploadDir } from '../media-dir.ts';
+import { isSafeUploadName, resolveUploadFile, mediaCacheDir } from '../media-dir.ts';
 import { ffmpegBin } from '../frame-grid.ts';
 
 const PEAKS_PER_SECOND = 100; // 源 samplesPerPeak = sampleRate/100
 const MAX_PEAK_BINS = 12_000; // 超长素材降密度(远超任何屏幕像素宽,观感无损)
 const PCM_RATE = 8000; // 峰值包络够用,解码快
-const STRIP_HEIGHT = 44;
+const STRIP_HEIGHT = 108;
 const MIN_STRIP_FRAMES = 8;
 const MAX_STRIP_FRAMES = 32;
 const SECONDS_PER_STRIP_FRAME = 8;
@@ -38,7 +38,7 @@ function uploadNameFromSrc(src: string): string | null {
 }
 
 function previewDir(): string {
-  return join(uploadDir(), '.preview');
+  return join(mediaCacheDir(), 'preview');
 }
 
 /** 缓存名带上文件大小:同名文件被替换(normalize/重传)时自然失效。 */
@@ -145,11 +145,12 @@ function computePeaks(file: string, durationMs: number): Promise<number[]> {
 }
 
 /** 等距抽 N 帧(-ss 前置快速定位)→ tile 成 1×N 横条。 */
+const stripWidth = (aspect:number) => Math.max(24, Math.min(240, Math.round(STRIP_HEIGHT * aspect))) & ~1;
 async function buildFilmstrip(file: string, p: Probe, out: string): Promise<void> {
   const seconds = Math.max(0.001, p.durationMs / 1000);
   const n = Math.max(MIN_STRIP_FRAMES, Math.min(MAX_STRIP_FRAMES, Math.round(seconds / SECONDS_PER_STRIP_FRAME)));
   const aspect = p.width > 0 && p.height > 0 ? p.width / p.height : 16 / 9;
-  const cellW = Math.max(24, Math.min(160, Math.round(STRIP_HEIGHT * aspect))) & ~1;
+  const cellW = stripWidth(aspect);
   const work = await mkdtemp(join(tmpdir(), 'cc-strip-'));
   try {
     const times = Array.from({ length: n }, (_, i) => ((i + 0.5) / n) * seconds);
@@ -160,7 +161,7 @@ async function buildFilmstrip(file: string, p: Probe, out: string): Promise<void
         '-ss', String(c.t), '-i', file, '-frames:v', '1',
         // 居中裁切填满格子:竖屏/异形素材也不会被拉扁
         '-vf', `scale=${cellW}:${STRIP_HEIGHT}:force_original_aspect_ratio=increase,crop=${cellW}:${STRIP_HEIGHT}`,
-        '-q:v', '5', c.path,
+        '-q:v', '2', c.path,
       ])));
     }
     const present = cells.filter((c) => existsSync(c.path));
@@ -168,7 +169,7 @@ async function buildFilmstrip(file: string, p: Probe, out: string): Promise<void
     await run(ffmpegBin(), [
       '-nostdin', '-hide_banner', '-loglevel', 'error', '-y',
       '-i', join(work, 'f-%03d.jpg'), '-vf', `tile=${present.length}x1`,
-      '-frames:v', '1', '-q:v', '6', out,
+      '-frames:v', '1', '-q:v', '2', out,
     ]);
   } finally {
     await rm(work, { recursive: true, force: true });
@@ -234,18 +235,26 @@ export function mediaPreviewPlugin(): Plugin {
         try {
           const hit = await resolveReq(req, res);
           if (!hit) return;
-          const cache = cacheKey(hit.name, hit.size, 'strip', 'jpg');
+          const legacy = cacheKey(hit.name, hit.size, 'strip', 'jpg');
+          if (!req.url?.includes('v=hd1') && existsSync(legacy)) {
+            res.setHeader('Content-Type','image/jpeg');
+            res.end(await readFile(legacy));
+            return;
+          }
+          const meta = await probe(hit.file);
+          if (!meta.width || !meta.height) throw new Error('not a video');
+          const cache = cacheKey(hit.name, hit.size, 'strip-hd', 'jpg');
           if (!existsSync(cache)) {
             await once(cache, async () => {
-              const p = await probe(hit.file);
-              if (!p.width || !p.height) throw new Error('not a video');
               await mkdir(previewDir(), { recursive: true });
               const tmp = `${cache}.tmp.jpg`;
-              await buildFilmstrip(hit.file, p, tmp);
+              await buildFilmstrip(hit.file, meta, tmp);
               await rename(tmp, cache);
             });
           }
           res.statusCode = 200;
+          const aspect = meta.width / meta.height;
+          res.setHeader('X-Cell-Width', String(stripWidth(aspect)));
           res.setHeader('Content-Type', 'image/jpeg');
           res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
           res.end(await readFile(cache));

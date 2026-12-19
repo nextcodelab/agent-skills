@@ -1,7 +1,7 @@
 // 时间线顶部工具栏(逐字搬自 Timeline.tsx):编辑模式簇 / 落轨模式 / 旁白录音 /
 // 播放+时间码 / 缩放簇 / 画幅比例 / 字幕显示 / 全屏。时间码 span 由播放头绘制器经
 // timecodeRef 直写(rAF 合帧),这里只渲初值。
-import { useRef, type RefObject } from 'react';
+import { useRef, useState, type RefObject } from 'react';
 import { theme } from '../../theme';
 import { Icon, type IconName } from '../icons';
 import { ASPECT_PRESETS, type TimelineState } from '../../editor/types';
@@ -34,6 +34,7 @@ function TB({ icon, title, onClick, active, disabled, tipRight }: {
 export type EditMode = 'selection' | 'blade' | 'trim' | 'pen';
 
 interface TimelineToolbarProps {
+  doc: import('../../editor/types').ProjectDoc;
   resetPlayer: () => void;
   state: TimelineState;
   commands: EditorCommands;
@@ -54,25 +55,35 @@ interface TimelineToolbarProps {
 }
 
 export function TimelineToolbar({
-  resetPlayer, state, commands, editMode, placeMode, setPlaceMode, snapping,
+  doc, resetPlayer, state, commands, editMode, placeMode, setPlaceMode, snapping,
   recorder, canRecord, playing, timecodeRef, playheadFrame, total, captionsVisible,
   zoom, setZoom,
 }: TimelineToolbarProps) {
   const t = useT();
   const dialog=useRef<HTMLDialogElement>(null);
   const pending=useRef<TimelineState|null>(null);
+  const pendingDoc=useRef<typeof doc|null>(null);
+  const [allSequences,setAllSequences]=useState(false);
   const empty=!state.items.length&&!state.captions&&!state.markers?.length&&!state.transitions?.length;
   const locked=state.items.some(item=>state.tracks?.[item.track]?.locked);
   function confirmClear(){
     dialog.current?.close();
     const prior=pending.current;
     pending.current=null;
-    if(!prior||recorder.recording||empty)return;
+    if(!prior||recorder.recording||(!allSequences&&empty))return;
     if(prior.items!==state.items||prior.markers!==state.markers||prior.tracks!==state.tracks||prior.captions!==state.captions||prior.transitions!==state.transitions){
       window.alert('The timeline changed. Review it and try again.');
       return;
     }
+    if(allSequences && pendingDoc.current?.timelines!==doc.timelines){
+      window.alert('The sequences changed. Review them and try again.');
+      return;
+    }
     resetPlayer();
+    if(allSequences){
+      commands.applyDoc({...doc,timelines:doc.timelines.map(t=>({...t,items:[],selectedId:null,selectedIds:[],transitions:[],markers:[],captions:null}))});
+      return;
+    }
     commands.applyState({...state,items:[],selectedId:null,selectedIds:[],transitions:[],markers:[],captions:null});
   }
   const speedItem = state.items.find((item) => (
@@ -91,20 +102,28 @@ export function TimelineToolbar({
           <option value="video">Add Video Track</option>
           <option value="audio">Add Audio Track</option>
         </select>
-        <TB icon="trash" title="Clear timeline…" disabled={empty||recorder.recording} onClick={()=>{
+        <TB icon="trash" title="Clear timeline…" disabled={(empty&&!doc.timelines.some(t=>t.items.length||t.captions||t.markers?.length||t.transitions?.length))||recorder.recording} onClick={()=>{
+          setAllSequences(false);
+          pendingDoc.current=doc;
           pending.current=state;
           dialog.current?.showModal();
           dialog.current?.querySelector('button')?.focus();
         }}/>
         <dialog ref={dialog} aria-labelledby="clear-heading" onKeyDown={e=>e.stopPropagation()} onClose={()=>{pending.current=null;}}
           style={{background:'#202125',border:'1px solid #47494f',borderRadius:12,color:'#eee',padding:22,width:360,whiteSpace:'normal',lineHeight:1.5}}>
-          <strong id="clear-heading" style={{fontSize:17}}>Clear this timeline?</strong>
-          <p>Remove all {state.items.length} clips, transitions, captions and markers from the current sequence?</p>
+          <strong id="clear-heading" style={{fontSize:17}}>{allSequences?"Clear all sequences?":"Clear this timeline?"}</strong>
+          <p>{allSequences
+            ? `Remove clips, transitions, captions and markers from all ${doc.timelines.length} sequences?`
+            : `Remove all ${state.items.length} clips, transitions, captions and markers from the current sequence?`}</p>
+          <label style={{display:'flex',alignItems:'center',gap:9,cursor:'pointer'}}>
+            <input type="checkbox" checked={allSequences} onChange={e=>setAllSequences(e.target.checked)} />
+            Clear all sequences
+          </label>
           {locked&&<p style={{color:'#ffbd79'}}>This includes clips on locked tracks.</p>}
-          <p style={{color:'#bfc3cd'}}>Your media files and other sequences stay intact. Press Ctrl+Z to undo.</p>
+          <p style={{color:'#bfc3cd'}}>Your media files and sequence tabs stay intact. Press Ctrl+Z to undo.</p>
           <div style={{display:'flex',justifyContent:'flex-end',gap:10}}>
             <button type="button" style={{background:'#363940',border:0,color:'white',padding:'8px 14px',borderRadius:6,cursor:'pointer'}} onClick={()=>dialog.current?.close()}>Cancel</button>
-            <button type="button" style={{background:'#bd3835',border:0,color:'white',padding:'8px 14px',borderRadius:6,cursor:'pointer'}} onClick={confirmClear}>Clear timeline</button>
+            <button type="button" style={{background:'#bd3835',border:0,color:'white',padding:'8px 14px',borderRadius:6,cursor:'pointer'}} onClick={confirmClear}>{allSequences?"Clear all sequences":"Clear timeline"}</button>
           </div>
         </dialog>
         <ToolSep />

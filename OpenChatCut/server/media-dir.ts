@@ -7,7 +7,7 @@ import { createReadStream, existsSync } from 'node:fs';
 import { copyFile, mkdir, readdir, rename, stat, unlink, writeFile } from 'node:fs/promises';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { homedir } from 'node:os';
-import { isAbsolute, join, resolve } from 'node:path';
+import { isAbsolute, join, relative, resolve } from 'node:path';
 import { getKey, type KeyName } from './keystore.ts';
 
 export const DEFAULT_UPLOAD_DIR = join(process.cwd(), 'public', 'media', 'uploads');
@@ -35,6 +35,45 @@ export function uploadDir(): string {
   return expandMediaDir(getKey('MEDIA_DIR')) ?? DEFAULT_UPLOAD_DIR;
 }
 
+const engineFolders = {
+  elevenlabs: 'ElevenLabs', openai: 'OpenAI', gemini: 'Google-Gemini', minimax: 'MiniMax',
+  doubao: 'Doubao', seedance: 'Seedance', kling: 'Kling', mureka: 'Mureka',
+  openchatcut: 'OpenChatCut',
+} as const;
+
+export type AssetEngine = keyof typeof engineFolders;
+
+function engineDirectoryFor(name: string): string | undefined {
+  const engine = /^gen-([a-z]+)-[a-f0-9-]{36}\.[a-z0-9]+$/i.exec(name)?.[1];
+  return engine && Object.hasOwn(engineFolders, engine) ? engineFolders[engine as AssetEngine] : undefined;
+}
+
+export function generatedAssetLocation(engine: AssetEngine, id: string, extension: string) {
+  const filename = 'gen-' + engine + '-' + id + '.' + extension;
+  const directory = join(uploadDir(), engineFolders[engine]);
+  return {filename, directory, file: join(directory, filename)};
+}
+
+export function uploadFileCandidates(root: string, name: string): string[] {
+  const engine = engineDirectoryFor(name);
+  return engine ? [join(root, engine, name), join(root, name)] : [join(root, name)];
+}
+
+export async function listMediaFiles(root: string): Promise<string[]> {
+  const locations = [root, ...Object.values(engineFolders).map(folder => join(root, folder))];
+  const entries = await Promise.all(locations.map(directory =>
+    readdir(directory, {withFileTypes: true}).catch(error => {
+      if (error.code === 'ENOENT') return [];
+      throw error;
+    })));
+  return [...new Set(entries.flatMap((files, index) => files
+    .filter(file => file.isFile() && isSafeUploadName(file.name)
+      && (index === 0 || engineDirectoryFor(file.name) === Object.values(engineFolders)[index - 1]))
+    .map(file => file.name)))];
+}
+export function mediaCacheDir(): string {
+  return join(uploadDir(), '.cache');
+}
 export function isCustomUploadDir(): boolean {
   return uploadDir() !== DEFAULT_UPLOAD_DIR;
 }
@@ -45,12 +84,28 @@ export function resolveUploadFile(name: string): string | null {
   const dir = uploadDir();
   const dirs = dir === DEFAULT_UPLOAD_DIR ? [dir] : [dir, DEFAULT_UPLOAD_DIR];
   for (const d of dirs) {
-    const file = join(d, name);
-    if (existsSync(file)) return file;
+    for (const file of uploadFileCandidates(d, name)) {
+      if (existsSync(file)) return file;
+    }
   }
   return null;
 }
 
+/** Rewrite only the renderer's private media path; project URLs remain flat. */
+export function bundledUploadPath(value: string): string {
+  const prefix = '/media/uploads/';
+  if (!value.startsWith(prefix)) return value;
+  const match = /^\/media\/uploads\/([^/?#]+)(.*)$/.exec(value);
+  if (!match) return value;
+  let name: string;
+  try { name = decodeURIComponent(match[1]); } catch { return value; }
+  if (!isSafeUploadName(name) || !engineDirectoryFor(name)) return value;
+  const file = resolveUploadFile(name);
+  if (!file) return value;
+  const local = relative(uploadDir(), file);
+  if (local.startsWith('..') || isAbsolute(local)) return value;
+  return prefix + local.split(/[\\/]/).map(encodeURIComponent).join('/') + match[2];
+}
 // ── 直接流出磁盘文件(自定义目录在 public/ 之外,Vite 静态服务够不到) ──────────
 
 const MIME: Record<string, string> = {
@@ -109,18 +164,17 @@ export async function syncUploadDirectories(
 ): Promise<number> {
   if (resolve(source) === resolve(target)) return 0;
   await mkdir(target, { recursive: true });
-  const entries = await readdir(source, { withFileTypes: true }).catch((err: NodeJS.ErrnoException) => {
-    if (err.code === 'ENOENT') return [];
-    throw err;
-  });
   let copied = 0;
-  for (const entry of entries) {
-    if (!entry.isFile() || !isSafeUploadName(entry.name)) continue;
-    if (existsSync(join(target, entry.name))) continue;
-    const part = join(target, `.${entry.name}.sync`);
+  for (const name of await listMediaFiles(source)) {
+    const old = uploadFileCandidates(source, name).find(file => existsSync(file));
+    if (!old || uploadFileCandidates(target, name).some(file => existsSync(file))) continue;
+    const folder = engineDirectoryFor(name);
+    const directory = folder ? join(target, folder) : target;
+    await mkdir(directory, {recursive: true});
+    const part = join(directory, '.' + name + '.sync');
     try {
-      await copyFile(join(source, entry.name), part);
-      await rename(part, join(target, entry.name));
+      await copyFile(old, part);
+      await rename(part, join(directory, name));
       copied += 1;
     } catch (err) {
       await unlink(part).catch(() => undefined);
@@ -133,6 +187,7 @@ export async function syncUploadDirectories(
 
 /** 兼容启动时已保存的 MEDIA_DIR:把默认目录里缺的老素材补到当前自定义目录。 */
 export async function syncLegacyUploads(log: (msg: string) => void): Promise<void> {
+  await mkdir(mediaCacheDir(), {recursive: true});
   if (!isCustomUploadDir()) return;
   try {
     await syncUploadDirectories(DEFAULT_UPLOAD_DIR, uploadDir(), log);

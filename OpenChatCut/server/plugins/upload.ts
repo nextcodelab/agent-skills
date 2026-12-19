@@ -1,7 +1,7 @@
 import type { Plugin } from 'vite';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { createWriteStream, existsSync } from 'node:fs';
-import { mkdir, readdir, rename, stat, unlink } from 'node:fs/promises';
+import { mkdir, rename, stat, unlink } from 'node:fs/promises';
 import { join, extname } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { pipeline } from 'node:stream/promises';
@@ -11,7 +11,7 @@ import {
   presignPutUpload, presignGetUpload,
 } from '../r2.ts';
 import {
-  DEFAULT_UPLOAD_DIR, isCustomUploadDir, isSafeUploadName, serveDiskFile, syncLegacyUploads, uploadDir,
+  DEFAULT_UPLOAD_DIR, isCustomUploadDir, isSafeUploadName, serveDiskFile, syncLegacyUploads, uploadDir, listMediaFiles, resolveUploadFile, uploadFileCandidates,
 } from '../media-dir.ts';
 
 // Imported media is written to uploadDir() (default public/media/uploads/, MEDIA_DIR
@@ -184,10 +184,7 @@ export function uploadPlugin(): Plugin {
         const dir = uploadDir();
         // Prefer live disk over Vite static — covers custom MEDIA_DIR and default dir
         // (just-written uploads / isolate-voice outputs are always readable immediately).
-        const diskHit = [dir, DEFAULT_UPLOAD_DIR]
-          .filter((d, i, arr) => arr.indexOf(d) === i)
-          .map((d) => join(d, raw))
-          .find((p) => existsSync(p));
+        const diskHit = resolveUploadFile(raw);
         if (diskHit) {
           void serveDiskFile(req, res, diskHit).catch((err: unknown) => {
             server.config.logger.error(`[media-dir] ${raw}: ${err instanceof Error ? err.message : String(err)}`);
@@ -228,11 +225,13 @@ export function uploadPlugin(): Plugin {
           const dirs = isCustomUploadDir() ? [uploadDir(), DEFAULT_UPLOAD_DIR] : [DEFAULT_UPLOAD_DIR];
           const seen = new Map<string, { name: string; bytes: number; mtimeMs: number }>();
           for (const dir of dirs) {
-            const names = await readdir(dir).catch(() => [] as string[]);
+            const names = await listMediaFiles(dir);
             for (const name of names) {
               if (!isSafeUploadName(name) || seen.has(name)) continue;
               try {
-                const info = await stat(join(dir, name));
+                const file = uploadFileCandidates(dir, name).find(candidate => existsSync(candidate));
+                if (!file) continue;
+                const info = await stat(file);
                 if (info.isFile()) seen.set(name, { name, bytes: info.size, mtimeMs: info.mtimeMs });
               } catch { /* 竞态删除等,跳过 */ }
             }
@@ -402,7 +401,9 @@ export function uploadPlugin(): Plugin {
             if (!isSafeUploadName(name)) { sendError(res, 400, 'unsafe or missing name'); return; }
             let removed = 0;
             for (const dir of [uploadDir(), DEFAULT_UPLOAD_DIR]) {
-              try { await unlink(join(dir, name)); removed += 1; } catch { /* ENOENT 等 */ }
+              for (const file of uploadFileCandidates(dir, name)) {
+                try { await unlink(file); removed += 1; } catch { /* Missing file. */ }
+              }
             }
             res.statusCode = 200;
             res.setHeader('Content-Type', 'application/json');

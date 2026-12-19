@@ -25,10 +25,12 @@ export async function exportClipMov(state: TimelineState, item: TimelineItem): P
       codec: 'prores',
       transparent: true,
       mode: 'download',
+      saveToConfiguredFolder: true,
       filename: sanitizeFileName(item.name, 'clip'),
     }),
   });
   if (!res.ok) await fail(res, '导出');
+  if (res.headers.get('Content-Type')?.includes('application/json')) return;
   const blob = await res.blob();
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');

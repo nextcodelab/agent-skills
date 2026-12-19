@@ -1,0 +1,20 @@
+.cc-agent-info { position: relative; flex: 0 0 auto; }
+.cc-agent-info > summary { display: grid; place-items: center; width: 28px; height: 28px; color: var(--cc-text-dim); border-radius: 4px; cursor: pointer; list-style: none; }
+.cc-agent-info > summary::-webkit-details-marker { display: none; }
+.cc-agent-info > summary:hover, .cc-agent-info[open] > summary { background: var(--cc-hover); color: var(--cc-text); }
+.cc-agent-info-panel { position: absolute; right: 0; top: calc(100% + 5px); width: min(340px, calc(100vw - 24px)); box-sizing: border-box; padding: 12px; border: 1px solid var(--cc-border); border-radius: 6px; z-index: 1000; box-shadow: 0 4px 14px #0004; max-height: 75vh; overflow: auto; font-size: 12px; }
+.cc-agent-heading { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+.cc-agent-heading strong { font-size: 13px; font-weight: 600; }
+.cc-agent-heading-icon { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 4px; background: var(--cc-panel-alt); color: var(--cc-text-muted); flex-shrink: 0; }
+.cc-agent-heading-icon svg { width: 16px; height: 16px; }
+.cc-agent-info-panel p { margin: 2px 0; color: var(--cc-text-dim); line-height: 1.4; }
+.cc-agent-field { display: grid; gap: 4px; margin: 8px 0; }
+.cc-agent-field b, .cc-agent-desktop b { font-weight: 600; }
+.cc-agent-field code, .cc-agent-field textarea { box-sizing: border-box; width: 100%; border: 1px solid var(--cc-border); border-radius: 3px; padding: 5px 6px; background: var(--cc-inset); color: var(--cc-text); overflow-wrap: anywhere; }
+.cc-agent-field textarea { resize: vertical; font: inherit; line-height: 1.4; }
+.cc-agent-action { display: inline-flex; align-items: center; justify-content: center; gap: 5px; min-height: 24px; border: 1px solid var(--cc-border-light); border-radius: 3px; padding: 2px 8px; background: var(--cc-panel-alt); color: var(--cc-text); font: inherit; cursor: pointer; }
+.cc-agent-action svg { width: 14px; height: 14px; }
+.cc-agent-action:hover { background: var(--cc-hover); }
+.cc-agent-primary { width: 100%; background: var(--cc-accent); color: var(--cc-on-accent); border-color: transparent; }
+.cc-agent-primary:hover { background: var(--cc-accent-deep); }
+.cc-agent-desktop { display: flex; align-items: center; justify-content: space-between; gap: 8px; border-top: 1px solid var(--cc-border); margin-top: 10px; padding-top: 8px; }

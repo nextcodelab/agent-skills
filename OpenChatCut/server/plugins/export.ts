@@ -2,6 +2,7 @@ import type { Plugin } from 'vite';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+
 import { randomUUID } from 'node:crypto';
 import { readFile, unlink, mkdir, stat } from 'node:fs/promises';
 import { spawn } from 'node:child_process';
@@ -10,7 +11,8 @@ import { createGenerationJob, getGenerationJobSnapshot } from './generation-jobs
 // @ts-expect-error — plain .mjs render pipeline has no .d.ts
 import { renderTimeline, renderTimelineStills, renderClip, setUploadsDirProvider } from '../../remotion/render.mjs';
 
-import { uploadDir } from '../media-dir.ts';
+import { bundledUploadPath, generatedAssetLocation, uploadDir } from '../media-dir.ts';
+import { configuredExportDir, saveExportCopy, saveTextExport } from '../export-folder.ts';
 import { sanitizeFileName } from '../file-name.ts';
 import { formatFrameLabel, tileContactSheet } from '../frame-grid.ts';
 const CLIP_EXT: Record<string, string> = { prores: 'mov', vp8: 'webm', vp9: 'webm', h264: 'mp4' };
@@ -20,6 +22,7 @@ const MAX_BODY_BYTES = 32 * 1024 * 1024; // 32MB — timelines carry inlined tem
 
 type ExportRequest = {
   state?: unknown;
+  saveToConfiguredFolder?: boolean;
   format?: 'video' | 'audio';
   codec?: 'h264' | 'vp8' | 'mp3' | 'wav';
   name?: string;
@@ -212,7 +215,7 @@ export function exportPlugin(): Plugin {
     name: 'openchatcut-export',
     configureServer(server) {
       // 渲染 bundle 的 /media/uploads symlink 跟随 MEDIA_DIR(自定义素材目录也能渲染)
-      setUploadsDirProvider(uploadDir);
+      setUploadsDirProvider(uploadDir, bundledUploadPath);
 
       // POST /render-still { state, frames:[n], grid?, fps? }
       //   → { frames: [{frame, base64}], gridBase64?, renderedBy: 'remotion' }
@@ -283,7 +286,7 @@ export function exportPlugin(): Plugin {
         if (req.method !== 'POST') { sendError(res, 405, 'method not allowed — use POST'); return; }
         let tmpOut: string | null = null;
         try {
-          const body = (await readJsonBody(req)) as { state?: unknown; codec?: string; transparent?: boolean; mode?: string; filename?: string } | null;
+          const body = (await readJsonBody(req)) as { state?: unknown; codec?: string; transparent?: boolean; mode?: string; filename?: string; saveToConfiguredFolder?: boolean } | null;
           const state = body?.state;
           if (!state || typeof state !== 'object' || !Array.isArray((state as { items?: unknown }).items)) {
             sendError(res, 400, 'body must be { state, codec, mode }'); return;
@@ -293,18 +296,23 @@ export function exportPlugin(): Plugin {
           const mode = body?.mode === 'bake' ? 'bake' : 'download';
           const transparent = body?.transparent ?? codec === 'prores';
           if (mode === 'bake') {
-            const dir = uploadDir();
-            await mkdir(dir, { recursive: true });
-            const fname = `${randomUUID()}.${ext}`;
-            await renderClip({ state, outputLocation: join(dir, fname), codec, transparent });
+            const {directory, filename: fname, file} = generatedAssetLocation('openchatcut', randomUUID(), ext);
+            await mkdir(directory, {recursive: true});
+            await renderClip({state, outputLocation: file, codec, transparent});
             res.statusCode = 200;
             res.setHeader('Content-Type', 'application/json');
             res.end(JSON.stringify({ path: `/media/uploads/${fname}` }));
           } else {
             tmpOut = join(tmpdir(), `openchatcut-clip-${randomUUID()}.${ext}`);
             await renderClip({ state, outputLocation: tmpOut, codec, transparent });
-            const buf = await readFile(tmpOut);
             const safe = sanitizeFileName(body?.filename ?? 'clip', 'clip');
+            const dir = body?.saveToConfiguredFolder ? configuredExportDir() : null;
+            if (dir) {
+              const savedPath = await saveExportCopy(tmpOut, dir, safe + '.' + ext);
+              sendJson(res, 200, {savedPath});
+              return;
+            }
+            const buf = await readFile(tmpOut);
             res.statusCode = 200;
             res.setHeader('Content-Type', CLIP_MIME[ext] ?? 'application/octet-stream');
             res.setHeader('Content-Length', String(buf.length));
@@ -326,6 +334,28 @@ export function exportPlugin(): Plugin {
       //   GET  /export/job/:id → 返回 job 快照（status/progress/result/error），未知 → 404。
       // 必须注册在 /export 之前：connect 前缀匹配下 '/export' 也会命中 '/export/job'，先注册先执行。
       // 渲染产物落 uploadDir()/<uuid>.<ext>（默认 public/media/uploads），浏览器完成后按 result.path 直接取。
+      server.middlewares.use('/export/text', async (req, res) => {
+        const host = req.headers.host ?? '';
+        const loopback = ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(req.socket.remoteAddress ?? '');
+        if (!loopback || !/^(?:localhost|127\.0\.0\.1):\d+$/.test(host)
+          || (req.headers.origin && req.headers.origin !== 'http://' + host)
+          || (req.headers['sec-fetch-site'] && req.headers['sec-fetch-site'] !== 'same-origin')
+          || req.headers['x-editor-local'] !== '1') {
+          sendError(res, 403, 'Local editor requests only'); return;
+        }
+        if (req.method !== 'POST') { sendError(res, 405, 'Use POST'); return; }
+        try {
+          const body = await readJsonBody(req) as {name?: unknown; text?: unknown} | null;
+          if (typeof body?.name !== 'string' || !/\.(srt|txt|fcpxml)$/i.test(body.name) || typeof body.text !== 'string') {
+            sendError(res, 400, 'Expected subtitle or FCPXML text and a matching filename'); return;
+          }
+          const dir = configuredExportDir();
+          const savedPath = dir ? await saveTextExport(dir, body.name, body.text) : null;
+          sendJson(res, 200, {savedPath});
+        } catch (error) {
+          sendError(res, 400, error instanceof Error ? error.message : String(error));
+        }
+      });
       server.middlewares.use('/export/job', async (req, res) => {
         const path = (req.url ?? '/').split('?')[0];
         const id = path.replace(/^\/+|\/+$/g, '');
@@ -345,6 +375,7 @@ export function exportPlugin(): Plugin {
           const plan = planExport(body);
           const uuid = randomUUID();
           const outDir = uploadDir();
+          const exportDir = configuredExportDir();
           const filepath = join(outDir, `${uuid}.${plan.media.ext}`);
           const publicPath = `/media/uploads/${uuid}.${plan.media.ext}`;
           const { jobId } = createGenerationJob(
@@ -360,7 +391,8 @@ export function exportPlugin(): Plugin {
                 await rename(retimed, filepath);
               }
               const { size } = await stat(filepath);
-              return { assetId: uuid, kind: plan.format, name: plan.filename, path: publicPath, durationSeconds: plan.durationSeconds, sizeBytes: size, codec: plan.media.codec };
+              const savedPath = exportDir ? await saveExportCopy(filepath, exportDir, plan.filename) : undefined;
+              return { assetId: uuid, kind: plan.format, name: plan.filename, path: publicPath, durationSeconds: plan.durationSeconds, sizeBytes: size, codec: plan.media.codec, savedPath };
             },
           );
           sendJson(res, 200, { renderId: jobId });
@@ -427,6 +459,7 @@ export function exportPlugin(): Plugin {
             endFrameExclusive,
           );
           const filename = exportFilename(body.name, media.ext);
+          const exportDir = body.saveToConfiguredFolder === true ? configuredExportDir() : null;
 
           outputLocation = join(tmpdir(), `openchatcut-export-${randomUUID()}.${media.ext}`);
           const scale = exportScale(state as { width?: unknown; height?: unknown }, body.resolution);
@@ -439,6 +472,12 @@ export function exportPlugin(): Plugin {
             await rename(retimed, outputLocation);
           }
 
+          if (exportDir) {
+            const {size} = await stat(outputLocation);
+            const savedPath = await saveExportCopy(outputLocation, exportDir, filename);
+            sendJson(res, 200, {savedPath, sizeBytes: size});
+            return;
+          }
           const buf = await readFile(outputLocation);
           res.statusCode = 200;
           res.setHeader('Content-Type', media.mime);

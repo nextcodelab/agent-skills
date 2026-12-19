@@ -71,3 +71,23 @@ export async function deleteCustomSkill(id: string): Promise<void> {
     /* ignore */
   }
 }
+
+/** Keep the whole batch in one write and never replace an existing guide. */
+export async function importGuides(entries: {name:string;body:string}[]) {
+  const skills = await readAll();
+  const bodies = new Set(skills.map(s=>s.body));
+  const names = new Set(skills.map(s=>s.name));
+  let added = 0;
+  for (const entry of entries) {
+    if (bodies.has(entry.body)) continue;
+    let name = entry.name;
+    for (let i=2; names.has(name); i++) name = entry.name+' ('+i+')';
+    skills.push({id:'doc-'+crypto.randomUUID(),name,nameZh:name,summary:entry.body.slice(0,120),
+      body:entry.body,scenarios:[],builtin:false,createdAt:Date.now()});
+    bodies.add(entry.body);
+    names.add(name);
+    added++;
+  }
+  if (added) await idbSet(SKILLS_KEY,skills);
+  return {skills,added};
+}

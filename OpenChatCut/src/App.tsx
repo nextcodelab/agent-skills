@@ -1,3 +1,4 @@
+import {OutputFolderFooter} from './components/OutputFolderFooter';
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import { theme } from './theme';
 import { Dashboard } from './components/Dashboard';
@@ -60,6 +61,7 @@ export default function App() {
   const t = useT();
   const [projects, setProjects] = useState<ProjectMeta[] | null>(null);
   const [route, setRoute] = useState<Route>(parseHash());
+  const [workspaceNeeded, setWorkspaceNeeded] = useState<boolean | null>(null);
 
   useEffect(() => {
     const onHash = () => setRoute(parseHash());
@@ -74,6 +76,8 @@ export default function App() {
     fetch('/api/keys')
       .then((r) => r.json() as Promise<{ caps?: Record<string, boolean>; keys?: Record<string, { configured: boolean }>; models?: Record<string, string> }>)
       .then((d) => {
+        const desktop = !!window.openChatCutDesktop?.selectDirectory;
+        setWorkspaceNeeded(desktop && !!d?.models && !d.models.PROJECTS_DIR && !d.models.MEDIA_DIR && !d.models.EXPORT_DIR);
         if (d?.caps) applyLiveCaps(d.caps);
         if (d?.keys) applyLiveKeyStatus(d.keys);
         if (d?.models) {
@@ -81,12 +85,13 @@ export default function App() {
           if (d.models.LLM_MODEL) setLlmModel(d.models.LLM_MODEL);
         }
       })
-      .catch(() => { /* dev endpoint absent (e.g. preview build) — keep the define snapshot */ });
+      .catch(() => setWorkspaceNeeded(false));
   }, []);
 
   const refresh = useCallback(async () => { setProjects(await listProjects()); }, []);
 
   useEffect(() => {
+    if (workspaceNeeded !== false) return;
     (async () => {
       let list = await listProjects();
       if (list.length === 0 && !(await hasProjectHistory())) {
@@ -94,7 +99,18 @@ export default function App() {
       }
       setProjects(list);
     })();
-  }, []);
+  }, [workspaceNeeded]);
+
+  if (workspaceNeeded) {
+    return <main style={{height: '100vh', display: 'flex', flexDirection: 'column', background: theme.bg, color: theme.text, fontFamily: 'system-ui'}}>
+      <div style={{flex: 1, display: 'grid', placeContent: 'center', padding: 24, maxWidth: 680, margin: '0 auto'}}>
+        <h1>Choose a workspace folder</h1>
+        <p>OpenChatCut keeps editable projects, reusable assets, and finished exports in separate folders under the location you choose.</p>
+        <p>Choose a folder and save it to get started.</p>
+      </div>
+      <OutputFolderFooter setup/>
+    </main>;
+  }
 
   if (!projects) return <Splash text={t('加载中…')} />;
 

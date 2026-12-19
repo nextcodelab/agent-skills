@@ -1,4 +1,4 @@
-import {localVoicePreviews} from './local-voice-preview';
+import {localVoicePreviews} from './local-voice-preview.ts';
 import {createReadStream} from 'node:fs';
 import {readdir,readFile,realpath,stat} from 'node:fs/promises';
 import path from 'node:path';

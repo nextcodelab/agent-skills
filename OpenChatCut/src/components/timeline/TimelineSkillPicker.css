@@ -1,0 +1,26 @@
+.cc-import-guides,.cc-guides button,.cc-guides input { color:var(--cc-text); background:var(--cc-panel-alt); border:1px solid var(--cc-border); border-radius:3px; font:inherit; padding:3px 8px; min-height:24px; }
+.cc-import-guides,.cc-guides button { cursor:pointer; }
+.cc-import-guides { white-space:nowrap; color:var(--cc-text-muted); }
+.cc-guide-active { max-width:18vw; text-overflow:ellipsis; overflow:hidden; }
+.cc-guides { width:min(680px,90vw); background:var(--cc-panel); color:var(--cc-text); font-size:12px; border:1px solid var(--cc-border-light); border-radius:6px; padding:14px; }
+.cc-guides::backdrop { background:#0008; }
+.cc-guides header,.cc-guides section { display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
+.cc-guides header { justify-content:space-between; font-size:14px; }
+.cc-guides p { color:var(--cc-text-muted); line-height:1.45; }
+.cc-guides input { background:var(--cc-inset); }
+.cc-guides section > input { margin-left:auto; }
+.cc-guides main { display:grid; grid-template-columns:36% 1fr; height:38vh; background:var(--cc-inset); border:1px solid var(--cc-border); border-radius:3px; }
+.cc-guides nav,.cc-guides pre { overflow:auto; padding:8px; overflow-wrap:anywhere; white-space:pre-wrap; margin:0; font:inherit; line-height:1.5; }
+.cc-guides details pre { max-height:90px; }
+.cc-guides nav button { display:block; width:100%; text-align:left; margin-bottom:3px; }
+.cc-guides button:hover,.cc-import-guides:hover { background:var(--cc-hover); }
+.cc-guides button[aria-pressed=true] { background:color-mix(in srgb, var(--cc-select) 18%, var(--cc-panel)); color:var(--cc-text); }
+.cc-guides .use { background:var(--cc-accent); color:var(--cc-on-accent); font-weight:600; }
+.cc-guides button:disabled { opacity:.45; cursor:default; }
+.cc-guide-selection { margin:8px 0; }
+.cc-guide-selection strong { margin-right:auto; color:var(--cc-text-muted); }
+.cc-guide-row { display:flex; align-items:center; gap:5px; padding:4px 6px; border-radius:3px; border:1px solid transparent; margin-bottom:3px; background:var(--cc-panel-alt); }
+.cc-guide-row[data-preview=true] { border-color:var(--cc-border-light); }
+.cc-guide-row[data-checked=true] { background:color-mix(in srgb, var(--cc-select) 18%, var(--cc-panel)); }
+.cc-guides .cc-guide-row input { margin:0; flex:none; width:15px; height:15px; min-height:0; accent-color:var(--cc-accent); cursor:pointer; }
+.cc-guides .cc-guide-row button { flex:1; min-width:0; border:none; background:none; margin:0; padding:3px; overflow-wrap:anywhere; }

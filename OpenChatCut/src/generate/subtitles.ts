@@ -15,6 +15,7 @@ interface SubtitleResponse {
   status?: string;
   path?: string;
   downloadUrl?: string;
+  savedPath?: string;
   name?: string;
   format?: string;
   cueCount?: number;
@@ -54,6 +55,7 @@ export async function submitSubtitleExport(args: SubmitSubtitleExportArgs, state
   });
   const result = await response.json().catch(() => ({})) as SubtitleResponse;
   if (!response.ok) throw new Error(result.error ?? `subtitle export failed (${response.status})`);
+  if (result.savedPath) return result;
   if (!result.downloadUrl) throw new Error('subtitle export returned no download URL');
   const anchor = document.createElement('a');
   anchor.href = result.downloadUrl;

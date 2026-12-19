@@ -1,3 +1,4 @@
+import { deliverTextExport } from '../../export/deliverTextExport';
 import type Anthropic from '@anthropic-ai/sdk';
 import type { AgentContext } from '../context';
 import { submitImage, type SubmitImageArgs } from '../../generate/image';
@@ -482,17 +483,9 @@ export async function execGenerateTool(name: string, args: Args, ctx: AgentConte
           });
           const base = (typeof args.name === 'string' && args.name ? args.name : 'timeline').replace(/\.(?:fcpxml|xml)$/i, '');
           const filename = `${base}.fcpxml`;
-          const blob = new Blob([xml], { type: 'application/xml' });
-          const url = URL.createObjectURL(blob);
-          const anchor = document.createElement('a');
-          anchor.href = url;
-          anchor.download = filename; // JS 字符串，中文安全
-          document.body.appendChild(anchor);
-          anchor.click();
-          anchor.remove();
-          URL.revokeObjectURL(url);
-          void recordExport({ name: filename, format: 'xml', sizeBytes: blob.size, createdAt: Date.now() });
-          return { ok: true, format: 'xml', nleFormat, name: filename, sizeBytes: blob.size };
+          const {savedPath, sizeBytes} = await deliverTextExport(filename, xml, 'application/xml');
+          void recordExport({name: filename, format: 'xml', sizeBytes, createdAt: Date.now()});
+          return {ok: true, format: 'xml', nleFormat, name: filename, sizeBytes, savedPath};
         }
         return { error: 'format must be video, audio, subtitles, or xml' };
       } catch (error) {

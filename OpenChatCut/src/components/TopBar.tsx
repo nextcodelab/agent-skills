@@ -1,3 +1,4 @@
+import {AgentInfoButton} from './AgentInfoButton';
 import { useState } from 'react';
 import { theme } from '../theme';
 import { Icon, type IconName } from './icons';
@@ -64,6 +65,7 @@ export function TopBar({ projectName, canUndo, canRedo, exporting, onHome, onRen
       <button type="button" onClick={onDocumentation} title="Browse documentation" aria-label="Documentation" style={{border:0,background:'transparent',color:theme.textDim,cursor:'pointer',fontSize:12,padding:'4px 7px'}}>Docs</button>
       <TBtn icon="keyboard" title={t('编辑快捷键')} onClick={() => invokeAction('keyboard-shortcuts', undefined, 'toolbar')} />
       <TBtn icon="palette" title={t('设计风格(品牌)')} onClick={() => invokeAction('open-design', undefined, 'toolbar')} />
+      <AgentInfoButton />
       <SkinPicker />
       <TBtn icon="history" title={t('历史版本')} onClick={() => invokeAction('open-history', undefined, 'toolbar')} />
       {/* self-contained: trigger + popover, global export history, zero props */}

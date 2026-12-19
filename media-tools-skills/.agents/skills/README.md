@@ -4,6 +4,10 @@ Open the media-tools-skills folder as the project. Active skills live one folder
 deep under .agents/skills so Codex can discover each SKILL.md. Use the index
 below to find a workflow by task.
 
+## Live timeline editing
+
+- [openchatcut-live-edit](openchatcut-live-edit/SKILL.md) lets Codex inspect the preview, edit the live sequence, follow imported guides, verify changes and restart the desktop editor on request.
+
 ## Animation and motion graphics
 
 - [motion-graphics-local](motion-graphics-local/SKILL.md) — animated titles and lower thirds with transparent export.

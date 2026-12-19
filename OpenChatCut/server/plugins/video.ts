@@ -2,11 +2,11 @@ import { spawn } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import { extname, join } from 'node:path';
+import { extname } from 'node:path';
 import type { Plugin } from 'vite';
 import { createGenerationJob, type GenerationResult } from './generation-jobs.ts';
 
-import { isSafeUploadName, resolveUploadFile, uploadDir } from '../media-dir.ts';
+import { isSafeUploadName, resolveUploadFile, generatedAssetLocation, type AssetEngine } from '../media-dir.ts';
 const VIDEO_FAILURES = new Set(['failed', 'expired', 'cancelled']);
 
 interface VideoOptions {
@@ -453,15 +453,13 @@ async function probeVideo(file: string): Promise<{ durationSeconds: number; widt
   });
 }
 
-async function saveVideo(url: string): Promise<{ path: string; durationSeconds: number; width?: number; height?: number }> {
+async function saveVideo(url: string, engine: AssetEngine): Promise<{ path: string; durationSeconds: number; width?: number; height?: number }> {
   const response = await fetch(url);
   if (!response.ok) throw new Error(await providerError(response));
   const bytes = Buffer.from(await response.arrayBuffer());
   if (!bytes.length) throw new Error('video provider returned empty video');
-  const dir = uploadDir();
-  await mkdir(dir, { recursive: true });
-  const filename = `${randomUUID()}.mp4`;
-  const file = join(dir, filename);
+  const {directory, filename, file} = generatedAssetLocation(engine, randomUUID(), 'mp4');
+  await mkdir(directory, {recursive: true});
   await writeFile(file, bytes);
   return { path: `/media/uploads/${filename}`, ...await probeVideo(file) };
 }
@@ -482,7 +480,7 @@ export function videoGenerationPlugin(options: VideoOptions): Plugin {
             const url = input.model === 'seedance2' ? await generateSeedance(input, options)
               : input.model === 'kling' ? await generateKling(input, options)
               : await generateHailuo(input, options);
-            const saved = await saveVideo(url);
+            const saved = await saveVideo(url, input.model === 'seedance2' ? 'seedance' : input.model === 'kling' ? 'kling' : 'minimax');
             return { assetId: jobId, kind: 'video', name, ...saved };
           });
           sendJson(res, 202, submission);

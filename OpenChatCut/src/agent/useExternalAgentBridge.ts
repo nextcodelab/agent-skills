@@ -3,6 +3,11 @@ import type { PlayerRef } from '@remotion/player';
 import type { TimelineItem,ItemKeyframes } from '../editor/types';
 import { selectedIdsOf } from '../editor/types';
 type PreviewRef = {current: PlayerRef|null};
+const restartTool = {
+  name:'restart_editor',
+  description:'Save the open project and restart OpenChatCut Desktop into it. Only on explicit user request. Call last, then reconnect and verify openchatcut_status. Session-only inbox and undo history may reset.',
+  input_schema:{type:'object',properties:{projectId:{type:'string',description:'Must match the active editor project ID.'}},required:['projectId']},
+};
 const progressTool={name:'agent_progress',description:'Record a custom status message in the editor activity history. The command lifecycle is tracked independently.',input_schema:{type:'object',properties:{message:{type:'string'},phase:{type:'string',enum:['working','done','error']}},required:['message','phase']}};
 function progress(args:Record<string,unknown>){
   const {message,phase}=args;
@@ -133,11 +138,23 @@ async function executeExternalCall(
   ctx: AgentContext,
   projectId: string, player: PreviewRef,
 ): Promise<void> {
-  if (call.name !== progressTool.name && call.name !== transcriptTool.name && call.name !== previewTool.name && call.name !== capturePreviewTool.name && call.name !== layersTool.name && call.name !== titleTool.name && !TOOL_SCHEMAS.some((tool) => tool.name === call.name)) {
+  if (call.name !== restartTool.name && call.name !== progressTool.name && call.name !== transcriptTool.name && call.name !== previewTool.name && call.name !== capturePreviewTool.name && call.name !== layersTool.name && call.name !== titleTool.name && !TOOL_SCHEMAS.some((tool) => tool.name === call.name)) {
     await sendResult(call.id, false, `unknown OpenChatCut tool ${call.name}`);
     return;
   }
   try {
+    if(call.name===restartTool.name){
+      const restart=window.openChatCutDesktop?.restart;
+      if(!restart) throw Error('Restart is available in OpenChatCut Desktop only');
+      if(call.arguments.projectId!==projectId || !/^[a-f0-9-]{36}$/i.test(projectId)) throw Error('Verify the open project ID before restarting');
+      player.current?.pause();
+      const doc=ctx.getDoc();
+      await saveProject(projectId,doc,{strict:true});
+      if(ctx.getDoc()!==doc) throw Error('Project changed while saving. Check the latest state first.');
+      await sendResult(call.id,true,{status:'restart requested',projectId});
+      await restart(projectId);
+      return;
+    }
     if(call.name===progressTool.name){progress(call.arguments);return sendResult(call.id,true,{shown:true});}
     if(call.name===previewTool.name){
       const p=player.current, {action,frame}=call.arguments, state=ctx.getState();
@@ -230,7 +247,7 @@ export function useExternalAgentBridge(ctx: AgentContext, projectId: string, pla
           const registered = await fetch('/api/external-agent/register', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ projectId, editorId, tools: [progressTool,transcriptTool,previewTool,capturePreviewTool,layersTool,titleTool,...TOOL_SCHEMAS] }),
+            body: JSON.stringify({ projectId, editorId, tools: [restartTool,progressTool,transcriptTool,previewTool,capturePreviewTool,layersTool,titleTool,...TOOL_SCHEMAS] }),
             signal: controller.signal,
           });
           if (!registered.ok) throw new Error(`registration failed: HTTP ${registered.status}`);
@@ -241,7 +258,9 @@ export function useExternalAgentBridge(ctx: AgentContext, projectId: string, pla
             );
             if (response.status === 204) continue;
             if (!response.ok) throw new Error(`poll failed: HTTP ${response.status}`);
-            await executeExternalCall(await response.json() as ExternalCall, ctxRef.current, projectId, player);
+            const call=await response.json() as ExternalCall;
+            if(controller.signal.aborted) return;
+            await executeExternalCall(call,ctxRef.current, projectId, player);
           }
         } catch {
           if (!controller.signal.aborted) await retryDelay();

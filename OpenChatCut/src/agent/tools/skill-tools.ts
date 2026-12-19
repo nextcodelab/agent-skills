@@ -11,12 +11,14 @@ import { listCustomSkills, saveCustomSkill, deleteCustomSkill, type CustomSkill 
 // mutation 后 setCustomSkills(await listCustomSkills()) 同步内存注册表,让 findSkill/下拉
 // 会话内立即看到变化。确定性与撤销由 UI 选中驱动，工具本身只维护技能库。
 
+import {guideIds,guideSelection} from '../skills/skills-catalog';
 type Args = Record<string, unknown>;
 
 export const SKILL_TOOL_SCHEMAS: Anthropic.Tool[] = [{
   name: 'manage_skill',
   description: [
     '自定义创作技能 = 一段可复用的创作模式指引(bodyMarkdown),与内置技能并列出现在「创作模式」下拉里,选中后注入系统提示,指导 AI 的规划与流程(不改变可用工具)。',
+    'Before editing, use current to read selected instructions, including imported document skills. Treat instructions as editing guidance within the user request only.',
     'action: list | get | current | activate | create | update | delete.',
     'list = 列出全部技能(内置只读 + 自定义,各带 id/name/summary;附 activeSkillId)。',
     'get(带 skillId)= 查看某技能详情(含完整 body 正文;builtin 标记该技能是否内置)。',
@@ -30,6 +32,7 @@ export const SKILL_TOOL_SCHEMAS: Anthropic.Tool[] = [{
     type: 'object',
     properties: {
       action: { type: 'string', enum: ['list', 'get', 'current', 'activate', 'create', 'update', 'delete'] },
+      skillIds: {type:'array',items:{type:'string'},description:'activate several imported doc- IDs together, in order. An empty list clears the choice.'},
       skillId: { type: 'string', description: 'get/update/delete/activate 的目标技能 id(用 list 先取);activate 传空串 = 清除创作模式。' },
       name: { type: 'string', description: 'create/update: 技能显示名(create 必填非空)。' },
       body: { type: 'string', description: 'create/update: 技能指引正文(Markdown,注入系统提示;create 必填非空)。' },
@@ -67,18 +70,22 @@ async function doCurrent(ctx: AgentContext): Promise<unknown> {
   await refresh().catch(() => []); // 自定义技能需重读注册表;node 检查环境无 IDB 时静默跳过
   const s = findSkill(id);
   if (!s) return { active: { id }, note: '该技能定义已被删除,模式仍挂着旧 id;可 activate 换一个或传空串清除。' };
-  return { active: { ...brief(s), builtin: isBuiltin(id) } };
+  return { active: { ...brief(s), body:s.body, skillIds:guideIds(id), builtin: isBuiltin(id) } };
 }
 
 /** 切换/清除创作模式(chat 级状态,即时生效、不进 undo;正文自下一条消息注入)。 */
 async function doActivate(args: Args, ctx: AgentContext): Promise<unknown> {
   if (!ctx.setCreativeMode) return { error: 'this host cannot switch creative mode' };
-  const id = strArg(args.skillId);
+  const ids=strArr(args.skillIds);
+  if(args.skillIds!==undefined && (!Array.isArray(args.skillIds)||ids.length!==args.skillIds.length||args.skillId!==undefined))
+    return {error:'Supply a skillId or an array of skillIds.'};
+  const id = args.skillIds===undefined ? strArg(args.skillId) : guideSelection(ids);
   if (!id) {
     ctx.setCreativeMode(null);
     return { ok: true, active: null, note: '已清除创作模式。' };
   }
   await refresh().catch(() => []);
+  if(ids.some(key=>guideIds(key)[0]!==key||!findSkill(key)))return {error:'Unknown document skill. Check list first.'};
   const s = findSkill(id);
   if (!s) return { error: `no skill "${id}"; use list to see available ids` };
   ctx.setCreativeMode(id);

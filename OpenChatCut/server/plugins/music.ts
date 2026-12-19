@@ -2,11 +2,11 @@ import { spawn } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import { extname, join } from 'node:path';
+import { extname } from 'node:path';
 import type { Plugin } from 'vite';
 import { createGenerationJob, type GenerationResult } from './generation-jobs.ts';
 
-import { isSafeUploadName, resolveUploadFile, uploadDir } from '../media-dir.ts';
+import { isSafeUploadName, resolveUploadFile, generatedAssetLocation, type AssetEngine } from '../media-dir.ts';
 const TERMINAL_FAILURES = new Set(['failed', 'timeouted', 'cancelled']);
 
 const MINIMAX_SAMPLE_RATES = new Set([16_000, 24_000, 32_000, 44_100]);
@@ -110,15 +110,13 @@ async function probeDuration(file: string): Promise<number> {
   });
 }
 
-async function saveAudio(response: Response, ext = 'mp3'): Promise<{ path: string; durationSeconds: number }> {
+async function saveAudio(response: Response, engine: AssetEngine, ext = 'mp3'): Promise<{ path: string; durationSeconds: number }> {
   if (!response.ok) throw new Error(await providerError(response));
   const bytes = Buffer.from(await response.arrayBuffer());
   if (!bytes.length) throw new Error('music provider returned empty audio');
-  const dir = uploadDir();
-  await mkdir(dir, { recursive: true });
   const safeExt = ext === 'wav' || ext === 'pcm' ? ext : 'mp3';
-  const filename = `${randomUUID()}.${safeExt === 'pcm' ? 'pcm' : safeExt}`;
-  const file = join(dir, filename);
+  const {directory, filename, file} = generatedAssetLocation(engine, randomUUID(), safeExt);
+  await mkdir(directory, {recursive: true});
   await writeFile(file, bytes);
   // pcm may not probe; fall back to 0 so the asset still lands (duration fill later if needed)
   let durationSeconds = 0;
@@ -332,7 +330,7 @@ export function musicGenerationPlugin(options: MusicOptions): Plugin {
             const submission = createGenerationJob({
               kind: 'music', provider: input.provider, prompt: input.prompt, name: input.name, model: options.minimaxModel,
             }, async (jobId): Promise<GenerationResult> => {
-              const saved = await saveAudio(await fetch(await minimaxMusicUrl(options, input)), input.audioFormat);
+              const saved = await saveAudio(await fetch(await minimaxMusicUrl(options, input)), 'minimax', input.audioFormat);
               return { assetId: jobId, kind: 'audio', name: input.name, ...saved };
             });
             sendJson(res, 202, submission);
@@ -348,7 +346,7 @@ export function musicGenerationPlugin(options: MusicOptions): Plugin {
             });
             if (!response.ok) throw new Error(await providerError(response));
             const audioUrl = await awaitAudioUrl(baseUrl, options.apiKey, await response.json() as MurekaTask);
-            const saved = await saveAudio(await fetch(audioUrl));
+            const saved = await saveAudio(await fetch(audioUrl), 'mureka');
             return { assetId: jobId, kind: 'audio', name: input.name, ...saved };
           });
           sendJson(res, 202, submission);

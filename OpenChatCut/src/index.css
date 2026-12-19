@@ -1298,15 +1298,8 @@ button, input, select { font: inherit; }
 .cc-asset-card[draggable=true] :is(.cc-asset-thumb,.cc-asset-name){cursor:grab;user-select:none}
 .cc-asset-card[draggable=true] .cc-asset-thumb :is(img,video,svg,canvas){pointer-events:none;-webkit-user-drag:none}
 .cc-asset-card[draggable=true] :is(.cc-asset-thumb,.cc-asset-name):active{cursor:grabbing}
-.workspace-modes{display:flex;flex:none;gap:3px;padding:3px 8px 0;background:var(--cc-bg);border-top:1px solid var(--cc-border)}
-.workspace-modes button{border:0;border-bottom:2px solid transparent;background:transparent;color:var(--cc-text-muted);font:600 12px "Segoe UI",sans-serif;padding:4px 14px;cursor:pointer}
-.workspace-modes button:hover{color:var(--cc-text)}
-.workspace-modes button[aria-pressed=true]{color:#ff996a;border-color:#ff844c;background:#ff854712;border-radius:4px 4px 0 0}
 .timeline-workspace{container-type:inline-size;display:flex;flex:1;min-height:0;min-width:0;overflow:hidden}
 .timeline-workspace .cc-timeline{min-width:0}
-.reels-dock:not([hidden]){display:flex;flex:0 0 clamp(282px,26%,385px);min-width:0;overflow:auto;background:var(--cc-panel)}
-.reels-dock .local-shelf{min-width:0;overflow:auto}
-.reels-dock .local-shelf>*{flex-shrink:0}
 @container (max-width:1130px){
   .timeline-workspace .cc-timeline-toolbar{overflow-x:auto;scrollbar-width:thin}
   .timeline-workspace .cc-timeline-tool-group{flex-shrink:0}
@@ -1317,3 +1310,10 @@ button, input, select { font: inherit; }
 @media (any-pointer: coarse) {
   .cc-trim-handle { width: min(18px, 36%) !important; touch-action: none; }
 }
+
+.cc-lane-grip { position:absolute; bottom:0; left:0; width:100%; height:10px; cursor:ns-resize; touch-action:none; display:grid; place-items:center; }
+.cc-lane-grip::after { content:''; width:36px; height:3px; border-radius:3px; background:#818b9c88; }
+.cc-lane-grip:is(:hover,:focus-visible,:active)::after { background:#71e6ce; width:58px; }
+.cc-clip-label.video { position:absolute; top:4px; left:8px; max-width:min(260px,calc(100% - 16px)); padding:2px 6px; border-radius:4px; background:#090e18b8; color:white; font-weight:500; }
+.cc-clip-wave.on-video { background:#103f37; opacity:1; }
+.cc-clip-wave.on-video path { stroke:#71e6bd; stroke-width:1.5; }

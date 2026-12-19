@@ -297,7 +297,7 @@ export function savedMessage(patch: Record<string, string>): string {
 
 /** 字段是否走非密 models 值通道(当前值回显;暂存基线 = 服务端当前值;清除 = 回默认)。 */
 export function isModelField(field: SettingsField): boolean {
-  return field.kind === 'select' || field.kind === 'toggle' || field.defaultLabel !== undefined;
+  return field.kind === 'select' || field.kind === 'toggle' || field.kind === 'directory' || field.defaultLabel !== undefined;
 }
 
 /** 服务端当前模型 / 路由值('' = 未设 = 用默认)。 */

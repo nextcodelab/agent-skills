@@ -20,6 +20,7 @@ export interface MediaExportResult {
   codec: 'h264' | 'vp8' | 'mp3' | 'wav';
   name: string;
   sizeBytes: number;
+  savedPath?: string;
   startFrame?: number;
   endFrameExclusive?: number;
   startSeconds?: number;
@@ -67,6 +68,7 @@ export async function submitMediaExport(args: SubmitMediaExportArgs, state: Time
       format: args.format,
       codec: args.codec,
       name: args.name,
+      saveToConfiguredFolder: true,
       startFrame: args.startFrame,
       endFrameExclusive: args.endFrameExclusive,
       startSeconds: args.startSeconds,
@@ -77,25 +79,34 @@ export async function submitMediaExport(args: SubmitMediaExportArgs, state: Time
     const result = await response.json().catch(() => ({})) as { error?: string };
     throw new Error(result.error ?? `media export failed (${response.status})`);
   }
-  const blob = await response.blob();
-  // 客户端本就有正确的 UTF-8 名字，直接用它做 anchor.download（anchor 走 JS 字符串，
-  // 中文安全）；不再回解析服务端的 Content-Disposition 头（headers.get 按 ISO-8859-1 会乱码）。
   const base = (args.name ?? 'export').replace(/\.(?:mp4|webm|mp3|wav)$/i, '');
-  const name = `${base}.${ext}`;
-  const url = URL.createObjectURL(blob);
-  const anchor = document.createElement('a');
-  anchor.href = url;
-  anchor.download = name;
-  document.body.appendChild(anchor);
-  anchor.click();
-  anchor.remove();
-  URL.revokeObjectURL(url);
+  let name = base + '.' + ext;
+  let sizeBytes: number;
+  let savedPath: string | undefined;
+  if (response.headers.get('Content-Type')?.includes('application/json')) {
+    const saved = await response.json() as {savedPath: string; sizeBytes: number};
+    savedPath = saved.savedPath;
+    sizeBytes = saved.sizeBytes;
+    name = savedPath.split(/[\\/]/).pop() ?? name;
+  } else {
+    const blob = await response.blob();
+    sizeBytes = blob.size;
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement('a');
+    anchor.href = url;
+    anchor.download = name;
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 10_000);
+  }
   return {
     status: 'completed',
     format: args.format,
     codec,
     name,
-    sizeBytes: blob.size,
+    sizeBytes,
+    savedPath,
     startFrame: args.startFrame,
     endFrameExclusive: args.endFrameExclusive,
     startSeconds: args.startSeconds,

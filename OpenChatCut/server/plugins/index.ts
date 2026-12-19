@@ -1,3 +1,4 @@
+import {workspaceFilesPlugin} from './workspace-files.ts';
 // 服务端插件装配(单一真源):本机共享存储 + key-gated connect 中间件及各自的 keystore
 // getter 配置,从 vite.config.ts 原样抽出。两种宿主共用同一份装配,保证 API 面一致:
 //   - vite.config.ts        → dev server(vite 挂载)
@@ -31,7 +32,7 @@ import { externalAgentPlugin } from './external-agent.ts';
 import { getKey } from '../keystore.ts';
 
 export function serverPlugins(): Plugin[] {
-  return [projectStorePlugin(), extensionStorePlugin(), externalAgentPlugin(), settingsPlugin(), exportPlugin(), uploadMultipartPlugin(), uploadPlugin(), extractAudioPlugin(), extractFramesPlugin(), mediaPreviewPlugin(), isolateVoicePlugin(), stabilizeVideoPlugin(), advancedEditPlugin(), normalizeMediaPlugin(), imageGenerationPlugin({
+  return [projectStorePlugin(), extensionStorePlugin(), externalAgentPlugin(), settingsPlugin(), workspaceFilesPlugin(), exportPlugin(), uploadMultipartPlugin(), uploadPlugin(), extractAudioPlugin(), extractFramesPlugin(), mediaPreviewPlugin(), isolateVoicePlugin(), stabilizeVideoPlugin(), advancedEditPlugin(), normalizeMediaPlugin(), imageGenerationPlugin({
     get baseUrl() { return getKey('IMAGE_BASE_URL') || 'https://api.openai.com'; },
     get apiKey() { return getKey('IMAGE_API_KEY') || getKey('OPENAI_API_KEY'); },
     get geminiBaseUrl() { return getKey('GEMINI_BASE_URL') || 'https://generativelanguage.googleapis.com'; },

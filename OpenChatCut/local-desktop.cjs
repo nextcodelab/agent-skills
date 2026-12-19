@@ -1,4 +1,4 @@
-const {app,BrowserWindow,session,dialog,ipcMain}=require('electron');
+const {app,BrowserWindow,session,dialog,ipcMain,shell}=require('electron');
 const path=require('node:path');
 const {spawn}=require('node:child_process');
 const fs=require('node:fs');
@@ -9,6 +9,35 @@ app.setPath('userData',profile);
 app.setAppUserModelId('OpenChatCut.Local');
 const origin='http://127.0.0.1:5199';
 let child,win;
+import('./desktop/skill-documents.mjs').then(({registerSkillPicker}) =>
+  registerSkillPicker({ipcMain,dialog,BrowserWindow},origin,path.resolve(root,'../media-tools-skills/assets/skills')));
+ipcMain.handle('openchatcut:open-folder', async (event, directory) => {
+  if (!event.senderFrame || new URL(event.senderFrame.url).origin !== origin ||
+    typeof directory !== 'string' || !path.isAbsolute(directory) || directory.startsWith('\\')) return 'Folder unavailable';
+  const info = await fs.promises.stat(directory).catch(() => null);
+  return info?.isDirectory() ? shell.openPath(directory) : 'Folder unavailable';
+});
+ipcMain.handle('openchatcut:restart', (event,projectId) => {
+  if (!event.senderFrame || new URL(event.senderFrame.url).origin !== origin) return;
+  const args=[path.join(root,'local-desktop.cjs')];
+  if(projectId!==undefined){
+    if(typeof projectId!=='string'||!/^[a-f0-9-]{36}$/i.test(projectId)||new URL(event.senderFrame.url).hash!=='#/editor/'+projectId) throw Error('Wrong project');
+    args.push(projectId);
+  }
+  app.relaunch({args});
+  app.quit();
+});
+ipcMain.handle('openchatcut:select-directory', async (event, requestedPath) => {
+  const parent = BrowserWindow.fromWebContents(event.sender);
+  if (!parent || !event.senderFrame || new URL(event.senderFrame.url).origin !== origin) return null;
+  const defaultPath = typeof requestedPath === 'string' && path.isAbsolute(requestedPath)
+    ? requestedPath : app.getPath('videos');
+  const chosen = await dialog.showOpenDialog(parent, {
+    title: 'Choose an OpenChatCut output folder', defaultPath,
+    properties: ['openDirectory', 'createDirectory'],
+  });
+  return chosen.canceled ? null : chosen.filePaths[0] ?? null;
+});
 ipcMain.handle('openchatcut:capture-preview-frame', async (event, requested) => {
   const owner=BrowserWindow.fromWebContents(event.sender);
   if(!owner||!requested||typeof requested!=='object')throw Error('Preview capture is unavailable');

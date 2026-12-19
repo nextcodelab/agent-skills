@@ -29,7 +29,7 @@ export const KEY_NAMES = [
   'E2B_API_KEY', 'E2B_TEMPLATE',
   'FIRECRAWL_API_KEY',
   'R2_ACCOUNT_ID', 'R2_ACCESS_KEY_ID', 'R2_SECRET_ACCESS_KEY', 'R2_BUCKET', 'R2_ENABLED', 'R2_PRESIGN',
-  'MEDIA_DIR',
+  'MEDIA_DIR', 'EXPORT_DIR', 'PROJECTS_DIR',
   // ── model ids (non-secret config; raw values echoed via keyStatus().models) ──
   'LLM_MODEL',
   'GEMINI_IMAGE_MODEL', 'MINIMAX_IMAGE_MODEL',
@@ -42,7 +42,7 @@ export const KEY_NAMES = [
   'PREFERRED_VIDEO_VENDOR', 'PREFERRED_MUSIC_VENDOR',
 ] as const;
 export type KeyName = (typeof KEY_NAMES)[number];
-const SETTABLE = new Set<string>(KEY_NAMES);
+const SETTABLE = new Set<string>([...KEY_NAMES, 'PROJECTS_SOURCE_DIR', 'PROJECTS_MIGRATION_ID']);
 
 // Names whose VALUES may be sent to the browser (model ids / vendor routing — config,
 // not credentials). Deliberately a separate explicit list rather than derived from
@@ -54,7 +54,7 @@ export const NON_SECRET_NAMES: ReadonlySet<string> = new Set([
   'PREFERRED_IMAGE_VENDOR', 'PREFERRED_VOICE_VENDOR', 'PREFERRED_VIDEO_VENDOR', 'PREFERRED_MUSIC_VENDOR',
   'R2_ENABLED', // 云同步开关('' 缺省=启用,'0'=停用)——配置不是凭据
   'R2_PRESIGN', // 浏览器预签名直传('' 缺省=启用,'0'=仅服务端写穿)
-  'MEDIA_DIR',  // 素材保存目录(本机路径,''=默认 public/media/uploads)——配置不是凭据
+  'MEDIA_DIR', 'EXPORT_DIR', 'PROJECTS_DIR',  // 素材保存目录(本机路径,''=默认 public/media/uploads)——配置不是凭据
 ]);
 
 const store = new Map<string, string>();  // current value per key (seed + runtime overrides)
@@ -62,14 +62,14 @@ const envSeeded = new Set<string>();       // which keys came from .env.local / 
 
 /** Seed the store from Vite's loaded env (+ process.env fallback). Call once at startup. */
 export function seedKeystore(env: Record<string, string>): void {
-  for (const name of KEY_NAMES) {
+  for (const name of SETTABLE) {
     const v = (env[name] ?? process.env[name] ?? '').trim();
     if (v) { store.set(name, v); envSeeded.add(name); }
   }
 }
 
 /** Live value for a key (runtime override wins over the .env.local seed). '' if unset. */
-export function getKey(name: KeyName): string {
+export function getKey(name: KeyName | 'PROJECTS_SOURCE_DIR' | 'PROJECTS_MIGRATION_ID'): string {
   return store.get(name) ?? '';
 }
 

@@ -1,3 +1,5 @@
+import {AgentInfoButton} from './AgentInfoButton';
+import {OutputFolderFooter} from './OutputFolderFooter';
 import {createPortal} from 'react-dom';
 import './animation-picker.css';
 import { CapCutImport } from './CapCutImport';
@@ -181,6 +183,7 @@ export function Dashboard({ projects, onOpen, onNew, onStartAnimation, onRename,
           </button>
 
           <SkinPicker />
+          <AgentInfoButton />
           <button onClick={() => setSettingsOpen(true)} title={t('设置 · API 密钥')} className="cc-header-btn" style={settingsBtn}>
             <Icon name="sliders" size={16} />
           </button>
@@ -322,6 +325,7 @@ export function Dashboard({ projects, onOpen, onNew, onStartAnimation, onRename,
           </section>
        </div>
       </main>
+      <OutputFolderFooter projectPosters={Object.fromEntries(projects.map(project => [project.id, {name: project.name, image: thumbs[project.id]}]))}/>
 
       {settingsOpen && <SettingsDialog onClose={() => setSettingsOpen(false)} />}
       {shortcutsOpen && <ShortcutsDialog onClose={() => setShortcutsOpen(false)} />}

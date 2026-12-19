@@ -1,3 +1,4 @@
+import { deliverTextExport } from './deliverTextExport';
 // 导出设置对话框(submit_export 全参数面,5 tab):
 //   视频  codec h264/vp8 + 分辨率 480/720/1080p + 帧率 24/25/30/50/60(缺省跟时间线)
 //   音频  mp3(视频轨忽略)
@@ -85,7 +86,7 @@ export function ExportDialog({ state, projectName, onClose }: ExportDialogProps)
   /** 视频/音频:POST /export(服务端无头渲染)→ 下载。 */
   const exportMedia = async (format: 'video' | 'audio') => {
     const useCodec = format === 'audio' ? 'mp3' : codec;
-    const body: Record<string, unknown> = { state, format, codec: useCodec, name: base };
+    const body: Record<string, unknown> = { state, format, codec: useCodec, name: base, saveToConfiguredFolder: true };
     if (format === 'video') {
       body.resolution = resolution;
       if (fps !== state.fps) body.fps = fps;
@@ -95,8 +96,13 @@ export function ExportDialog({ state, projectName, onClose }: ExportDialogProps)
       const info = (await res.json().catch(() => null)) as { error?: string } | null;
       throw new Error(info?.error ?? t('导出失败 ({status})', { status: res.status }));
     }
-    const blob = await res.blob();
     const ext = format === 'audio' ? 'mp3' : useCodec === 'vp8' ? 'webm' : 'mp4';
+    if (res.headers.get('Content-Type')?.includes('application/json')) {
+      const saved = await res.json() as {savedPath: string; sizeBytes: number};
+      void recordExport({name: saved.savedPath.split(/[\\/]/).pop() ?? `${base}.${ext}`, format, codec: useCodec, sizeBytes: saved.sizeBytes, createdAt: Date.now()});
+      return;
+    }
+    const blob = await res.blob();
     downloadBlob(blob, `${base}.${ext}`);
     void recordExport({ name: `${base}.${ext}`, format, codec: useCodec, sizeBytes: blob.size, createdAt: Date.now() });
   };
@@ -110,13 +116,13 @@ export function ExportDialog({ state, projectName, onClose }: ExportDialogProps)
     void recordExport({ name: `${mgItems.length} 个 MG · ProRes 4444`, format: 'video', codec: 'prores', createdAt: Date.now() });
   };
 
-  const exportSubtitles = () => {
+  const exportSubtitles = async () => {
     if (!state.captions) throw new Error(t('请先开启字幕'));
     const text = subtitleFormat === 'srt'
       ? captionsToSrt(state.captions, state.items, state.fps)
       : captionsToTxt(state.captions, state.items, state.fps);
     if (!text) throw new Error(t('当前字幕轨没有可导出的内容'));
-    downloadBlob(new Blob([text], { type: 'text/plain;charset=utf-8' }), `${base}.${subtitleFormat}`);
+    await deliverTextExport(`${base}.${subtitleFormat}`, text, 'text/plain;charset=utf-8');
     void recordExport({ name: `${base}.${subtitleFormat}`, format: 'subtitles', createdAt: Date.now() });
   };
 
@@ -129,7 +135,7 @@ export function ExportDialog({ state, projectName, onClose }: ExportDialogProps)
     }
     const xml = timelineToFcpxml(state, { title: projectName, nleFormat });
     const suffix = nleFormat === 'fcp_xml_resolve' ? 'resolve' : 'premiere';
-    downloadBlob(new Blob([xml], { type: 'application/xml;charset=utf-8' }), `${base}-${suffix}.fcpxml`);
+    await deliverTextExport(`${base}-${suffix}.fcpxml`, xml, 'application/xml;charset=utf-8');
     void recordExport({ name: `${base}-${suffix}.fcpxml`, format: 'xml', createdAt: Date.now() });
   };
 
@@ -141,7 +147,7 @@ export function ExportDialog({ state, projectName, onClose }: ExportDialogProps)
       if (tab === 'video') await exportMedia('video');
       else if (tab === 'audio') await exportMedia('audio');
       else if (tab === 'mg') await exportMgBatch();
-      else if (tab === 'subtitles') exportSubtitles();
+      else if (tab === 'subtitles') await exportSubtitles();
       else await exportXml();
       onClose();
     } catch (err) {

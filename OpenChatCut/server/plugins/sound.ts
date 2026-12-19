@@ -1,11 +1,10 @@
 import { randomUUID } from 'node:crypto';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { spawn } from 'node:child_process';
-import { join } from 'node:path';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { Plugin } from 'vite';
 
-import { uploadDir } from '../media-dir.ts';
+import { generatedAssetLocation } from '../media-dir.ts';
 
 interface SoundOptions {
   baseUrl: string;
@@ -76,10 +75,8 @@ async function probeDuration(file: string): Promise<number> {
 
 async function saveAudio(bytes: Buffer): Promise<{ path: string; durationSeconds: number }> {
   if (!bytes.length) throw new Error('sound provider returned empty audio');
-  const dir = uploadDir();
-  await mkdir(dir, { recursive: true });
-  const filename = `${randomUUID()}.mp3`;
-  const file = join(dir, filename);
+  const {directory, filename, file} = generatedAssetLocation('elevenlabs', randomUUID(), 'mp3');
+  await mkdir(directory, {recursive: true});
   await writeFile(file, bytes);
   return { path: `/media/uploads/${filename}`, durationSeconds: await probeDuration(file) };
 }

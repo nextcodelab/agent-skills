@@ -240,7 +240,7 @@ export function TrackLane({
               }
             }}
             style={{
-              position: 'absolute', left: Math.max(0, start) * px, top: 4, height: rowHeight - 8, width: dur * px,
+              position: 'absolute', left: Math.max(0, start) * px, top: it.kind==='video'?0:4, height: it.kind==='video'?rowHeight:rowHeight-8, width: dur * px,
               background: CLIP_COLOR[it.kind] ?? theme.clipMg,
               // 视频缩略帧条由 ClipMediaLayers 画(CSS 背景加载不了 mp4);图片仍用自身作底
               backgroundImage: it.kind === 'image' && it.src ? `linear-gradient(90deg, transparent 0%, rgba(0,0,0,.4) 78%), url(${it.src})` : undefined,
@@ -255,7 +255,7 @@ export function TrackLane({
             }}
           >
             {(it.kind === 'audio' || it.kind === 'video') && (
-              <ClipMediaLayers item={it} px={px} fps={state.fps} height={rowHeight - 8} />
+              <ClipMediaLayers item={it} px={px} fps={state.fps} height={it.kind==='video'?rowHeight:rowHeight-8} />
             )}
             {it.kind === 'audio' && !isPreviewable(it.src) && (
               <svg className="cc-audio-waveform" viewBox={`0 0 ${Math.max(1, dur * px - 6)} 24`} preserveAspectRatio="none" aria-hidden>
@@ -270,7 +270,7 @@ export function TrackLane({
                 ? upsertKeyframe(raw.filter((k) => k.frame !== penDrag.fromFrame), penDrag.frame, penDrag.value, penDrag.easing)
                 : raw;
               if (!kfs.length) return null;
-              const h = rowHeight - 8;
+              const h = it.kind==='video'?rowHeight:rowHeight-8;
               const w = Math.max(1, dur * px);
               const yOf = (v: number) => 3 + (1 - Math.max(0, Math.min(1, v))) * (h - 6);
               const pts = kfs.map((k) => `${(k.frame * px).toFixed(1)},${yOf(k.value).toFixed(1)}`).join(' ');
@@ -310,7 +310,7 @@ export function TrackLane({
             {/* trim handles (hidden in blade / pen / selection-pick modes) */}
             {!pickMode && editMode !== 'blade' && editMode !== 'pen' && <div className="cc-trim-handle" onPointerDown={(e) => startDrag(e, it.id, 'trim-left', it.startFrame, it.durationInFrames, it.track, it.srcInFrame ?? 0)}
               style={{ position: 'absolute', left: 0, top: 0, width: 8, height: '100%', cursor: 'ew-resize', background: editMode === 'trim' ? 'rgba(240,86,46,0.5)' : selected ? 'rgba(0,0,0,0.25)' : 'transparent' }} />}
-            <span className={`cc-clip-label${it.kind === 'audio' ? ' audio' : ''}`}>{it.name}</span>
+            <span className={`cc-clip-label${it.kind === 'audio' ? ' audio' : it.kind==='video'?' video':''}`}>{it.name}</span>
             {!pickMode && editMode !== 'blade' && editMode !== 'pen' && <div className="cc-trim-handle" onPointerDown={(e) => startDrag(e, it.id, 'trim-right', it.startFrame, it.durationInFrames, it.track, it.srcInFrame ?? 0)}
               style={{ position: 'absolute', right: 0, top: 0, width: 8, height: '100%', cursor: 'ew-resize', background: editMode === 'trim' ? 'rgba(240,86,46,0.5)' : selected ? 'rgba(0,0,0,0.25)' : 'transparent' }} />}
           </div>
