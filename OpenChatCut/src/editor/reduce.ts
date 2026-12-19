@@ -22,6 +22,8 @@ export type Action =
   | { type: 'setFilters'; id: string; patch: ClipFilters }
   | { type: 'setZoom'; id: string; patch: Partial<ZoomEffect> | null }
   | { type: 'setEffects'; id: string; effects: ClipEffect[]; defs?: SerializableFxDef[] }
+  | { type: 'setCutout'; id:string; src:string|null }
+  | { type: 'setSpeedCurve'; id:string; src:string; duration:number; sourceStart:number; rate:number; curve:TimelineItem['speedCurve'] }
   | { type: 'setSpeed'; id: string; rate: number }
   | { type: 'replaceMedia'; id: string; src: string }
   | { type: 'addMarker'; marker: Marker }
@@ -111,7 +113,7 @@ export type Dispatch = (a: Action | BatchAction | { type: 'undo' } | { type: 're
 /** dispatch at the project level: per-timeline + project actions + undo/redo */
 export type ProjectDispatch = (a: AnyAction | { type: 'undo' } | { type: 'redo' }) => void;
 
-const MUTATING = new Set(['add', 'updateProps', 'move', 'retime', 'setVolume', 'setFade', 'setTransform', 'setFilters', 'setZoom', 'setEffects', 'setSpeed', 'replaceMedia', 'reframeKeyframe', 'removeReframeKeyframe', 'setKeyframe', 'removeKeyframe', 'clearKeyframes', 'addTransition', 'setTransition', 'removeTransition', 'addMarker', 'updateMarker', 'removeMarker', 'duplicate', 'remove', 'split', 'clear', 'addAsset', 'setCanvas', 'toggleTrack', 'track.create', 'track.update', 'track.delete', 'track.tighten', 'setCaptions', 'updateCaptions', 'updateWatermark', 'setItemTranscript', 'setItemVariants', 'toggleWord', 'deleteWords', 'cleanScript', 'setGapCap', 'setTranscriptPlayOrder', 'reorderTrackItems', 'clearEdits', 'fixTranscriptWord', 'renameSpeaker', 'setItemDenoise', 'setItemStabilized', 'setFullState',
+const MUTATING = new Set(['add', 'updateProps', 'move', 'retime', 'setVolume', 'setFade', 'setTransform', 'setFilters', 'setZoom', 'setEffects', 'setSpeed', 'replaceMedia', 'reframeKeyframe', 'removeReframeKeyframe', 'setKeyframe', 'removeKeyframe', 'clearKeyframes', 'addTransition', 'setTransition', 'removeTransition', 'addMarker', 'updateMarker', 'removeMarker', 'duplicate', 'remove', 'split', 'clear', 'addAsset', 'setCanvas', 'toggleTrack', 'track.create', 'track.update', 'track.delete', 'track.tighten', 'setCaptions', 'updateCaptions', 'updateWatermark', 'setItemTranscript', 'setItemVariants', 'toggleWord', 'deleteWords', 'cleanScript', 'setGapCap', 'setTranscriptPlayOrder', 'reorderTrackItems', 'clearEdits', 'fixTranscriptWord', 'renameSpeaker', 'setItemDenoise', 'setItemStabilized', 'setCutout', 'setSpeedCurve', 'setFullState',
   // project-level (tl.switch is navigation → deliberately NOT here, so it makes no history step)
   'tl.create', 'tl.duplicate', 'tl.delete', 'tl.rename', 'tl.retarget', 'tl.setHidden', 'tl.setDoc',
   'pool.createFolder', 'pool.renameFolder', 'pool.deleteFolder', 'pool.moveAssets', 'pool.updateAsset', 'pool.setTranscription', 'pool.relinkAsset', 'pool.removeAsset']);
@@ -265,6 +267,18 @@ export function reduce(s: TimelineState, a: Action): TimelineState {
               kind: 'video', name: it.name, src: a.src, volume: it.volume ?? 1 }
           : it)),
       };
+    case 'setCutout': {
+      if(lockedItem(s,a.id))return s;
+      return {...s,items:s.items.map(i=>i.id===a.id&&(i.kind==='video'||i.kind==='image')?{...i,cutoutSrc:a.src}:i)};
+    }
+    case 'setSpeedCurve': {
+      if(lockedItem(s,a.id)||!Number.isSafeInteger(a.duration)||a.duration<1)return s;
+      const target=s.items.find(i=>i.id===a.id);
+      if(!target||target.kind!=='video')return s;
+      const oldEnd=target.startFrame+target.durationInFrames;
+      const delta=a.duration-target.durationInFrames;
+      return {...s,items:s.items.map(i=>i.id===a.id?{...i,src:a.src,srcInFrame:a.sourceStart,playbackRate:a.rate,durationInFrames:a.duration,speedCurve:a.curve}:i.track===target.track&&i.startFrame>=oldEnd?{...i,startFrame:i.startFrame+delta}:i)};
+    }
     case 'setSpeed': {
       if (lockedItem(s, a.id)) return s;
       const target = s.items.find((it) => it.id === a.id);
@@ -903,6 +917,8 @@ export function projectReduce(p: ProjectDoc, a: AnyAction): ProjectDoc {
                 ...it,
                 src: a.src,
                 stabilizedSrc: a.src === it.src ? it.stabilizedSrc : null,
+                cutoutSrc: a.src === it.src ? it.cutoutSrc : null,
+                speedCurve: a.src === it.src ? it.speedCurve : undefined,
                 denoisedSrc: a.src === it.src ? it.denoisedSrc : null,
                 name: a.name ?? it.name,
                 width: a.width ?? it.width,

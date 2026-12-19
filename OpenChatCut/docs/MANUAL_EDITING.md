@@ -22,3 +22,11 @@ The editor data model supports position, scale, rotation and opacity keyframes. 
 ## Troubleshooting
 
 If text is not visible, confirm the playhead falls within the clip duration, that its track is visible, and that the clip is on a suitable visual track. If preview editing conflicts with captions or touch gestures, use the Inspector text field until the interaction is verified.
+
+## Advanced editing
+
+In the Inspector, select an uploaded image or video. **AI remove background** creates a transparent subject proxy; **Restore background** restores the picture. For video, enter continuous speed knots as comma-separated position:rate values (e.g. `0:2, 0.5:0.5, 1:2`) and choose **Render continuous curve**. You can restore the original speed before trimming or further retiming.
+
+For motion tracking, add a visual overlay on a higher track, align its start and duration with the source video, then select the video. Choose the overlay and enter the normalized source region (x, y, width, height). Position the overlay at the initial target first. Press **Track motion**; the generated x/y keyframes are editable. If tracking loses confidence, no changes are applied.
+
+All three operations show a running state and final result in the footer Activity history. For prerequisites, constraints and agent command examples, see [Agent editing](AGENT_EDITING.md#advanced-local-media-processing).

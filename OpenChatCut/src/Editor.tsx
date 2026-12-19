@@ -1,3 +1,5 @@
+import { executeAdvanced } from './agent/tools/advanced-edit';
+import { startChatActivity, endChatActivity } from './agent/activity-store';
 import {ReelsPanel} from './library/ReelsPanel';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { PlayerRef } from '@remotion/player';
@@ -472,6 +474,15 @@ export default function Editor({ initial, project, onHome, onRename }: EditorPro
               const plan=planSpeedProfile(state,item.id,[{frame:0,rate:2},{frame:Math.floor(item.durationInFrames/3),rate:.5},{frame:Math.floor(item.durationInFrames*2/3),rate:2}]);
               if('error' in plan)return plan.error;
               commands.batch(plan.actions,'Apply stepped speed profile');return null;
+            }}
+            advancedOverlays={state.items.filter(i=>{const source=state.items.find(v=>v.id===state.selectedId);return source&&i.id!==source.id&&i.track!==source.track&&i.kind!=='audio'&&!state.tracks?.[i.track]?.locked&&i.startFrame===source.startFrame&&i.durationInFrames===source.durationInFrames;})}
+            onAdvancedEdit={async(name,args)=>{
+              const id=startChatActivity(project.id,name);
+              try{
+                const result=await executeAdvanced(name,args,agentCtx) as {error?:string};
+                if(result.error)throw Error(result.error);
+                endChatActivity(project.id,id,'completed');
+              }catch(e){const error=e instanceof Error?e.message:String(e);endChatActivity(project.id,id,'failed',error);throw e;}
             }}
             onStabilizeVideo={async(action,strength)=>{
               const item=state.items.find(it=>it.id===state.selectedId);

@@ -1,4 +1,5 @@
 import Anthropic from '@anthropic-ai/sdk';
+import { ADVANCED_SCHEMAS, ADVANCED_NAMES, executeAdvanced } from './tools/advanced-edit';
 import type { AgentContext } from './context';
 import { stabilizeVideoOnSrc, type StabilizeStrength } from '../media/stabilizeVideo';
 import { CLIP_TOOL_SCHEMAS, executeClipTool } from './tools/clip-controls';
@@ -55,6 +56,7 @@ import { withProgressTargets, execUploadProgress, execVisualAnalysisProgress } f
 // shape is Claude's Messages API tool-use, `strict`-exact.
 export const TOOL_SCHEMAS: Anthropic.Tool[] = [
   ...CLIP_TOOL_SCHEMAS,
+  ...ADVANCED_SCHEMAS,
   { name:'stabilize_clip',description:'Apply or clear local FFmpeg camera-shake stabilization for an uploaded video clip. Generates a silent visual proxy; original audio, source and timeline timing are preserved. May take up to 150 seconds.',input_schema:{type:'object',properties:{itemId:{type:'string'},action:{type:'string',enum:['apply','clear']},strength:{type:'string',enum:['light','medium','strong']}},required:['itemId','action']} },
   {
     name: 'read_timeline',
@@ -355,6 +357,7 @@ function findItem(ctx: AgentContext, itemId: unknown) {
 
 // Execute a tool call against the live editor. Returns a JSON-serializable result.
 export async function executeTool(name: string, args: Args, ctx: AgentContext): Promise<unknown> {
+  if(ADVANCED_NAMES.has(name))return executeAdvanced(name,args,ctx);
   if(name==='stabilize_clip'){
     const state=ctx.getState(), item=state.items.find(it=>it.id===args.itemId), timeline=ctx.getDoc().activeTimelineId;
     if(!item||item.kind!=='video'||state.tracks?.[item.track]?.locked)return {error:'Unlocked video clip required'};
@@ -454,7 +457,7 @@ export async function executeTool(name: string, args: Args, ctx: AgentContext): 
         items: s.items.map((it) => ({
           id: it.id, trackId: it.track, track: trackAlias(s, it.track), name: it.name,
           startFrame: it.startFrame, durationInFrames: it.durationInFrames, props: it.props,
-          kind: it.kind, stabilizedSrc: it.stabilizedSrc ?? null, endFrameExclusive: it.startFrame + it.durationInFrames,
+          kind: it.kind, cutoutSrc:it.cutoutSrc??null, speedCurve:it.speedCurve??null, stabilizedSrc: it.stabilizedSrc ?? null, endFrameExclusive: it.startFrame + it.durationInFrames,
           transform: it.transform ?? {}, keyframes: it.keyframes ?? {}, filters: it.filters ?? {},
           playbackRate: it.playbackRate ?? 1, srcInFrame: it.srcInFrame ?? 0,
           fadeInFrames: it.fadeInFrames ?? 0, fadeOutFrames: it.fadeOutFrames ?? 0,

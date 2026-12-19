@@ -240,6 +240,10 @@ export interface TimelineItem {
   denoisedSrc?: string | null;
   /** Silent, stabilized visual proxy. Original media and audio remain untouched. */
   stabilizedSrc?: string | null;
+  /** Alpha visual proxy with the same full-source timeline. */
+  cutoutSrc?: string | null;
+  /** Original media span for a rendered continuous speed curve. */
+  speedCurve?: { originalSrc: string; originalStart: number; originalDuration: number; originalRate: number; renderedDuration: number; knots: {position:number;rate:number}[] };
   /** isolation strength 0–100 (atten-lim-db), default 100 */
   denoiseStrength?: number | null;
 }

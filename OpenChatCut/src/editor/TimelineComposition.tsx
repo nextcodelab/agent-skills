@@ -199,7 +199,7 @@ function MediaFill({ item, fit, muted, canvasW, canvasH, gainAt }: { item: Timel
   const still = item.kind === 'image' || item.kind === 'gif' || item.kind === 'svg';
   // clip carries a WebGL effect → render pixels through the GL pass; video keeps
   // its audio via a separate muted-visual <Audio> (the GL source video is muted).
-  if (firstGlEffect(item) && (item.kind === 'video' || item.kind === 'image')) {
+  if (!item.cutoutSrc && firstGlEffect(item) && (item.kind === 'video' || item.kind === 'image')) {
     return (
       <AbsoluteFill style={{ justifyContent: 'center', alignItems: 'center' }}>
         <ClipFx item={item} fit={fit} width={canvasW} height={canvasH} />
@@ -220,12 +220,12 @@ function MediaFill({ item, fit, muted, canvasW, canvasH, gainAt }: { item: Timel
   return (
     <AbsoluteFill style={{ justifyContent: 'center', alignItems: 'center' }}>
       {still
-        ? <Img src={item.src!} style={style} />
-        : (item.denoisedSrc || item.stabilizedSrc)
+        ? <Img src={item.cutoutSrc ?? item.src!} style={style} />
+        : (item.denoisedSrc || item.stabilizedSrc || item.cutoutSrc)
           // visual from original video (muted) + isolated voice track
           ? (
             <>
-              <OffthreadVideo src={item.stabilizedSrc ?? item.src!} trimBefore={item.srcInFrame ?? 0} playbackRate={item.playbackRate ?? 1} preservePitch volume={0} style={style} />
+              <OffthreadVideo transparent={!!item.cutoutSrc} src={item.cutoutSrc ?? item.stabilizedSrc ?? item.src!} trimBefore={item.srcInFrame ?? 0} playbackRate={item.playbackRate ?? 1} preservePitch volume={0} style={style} />
               <Audio src={item.denoisedSrc ?? item.src!} trimBefore={item.srcInFrame ?? 0} playbackRate={item.playbackRate ?? 1}
                 preservePitch
                 volume={(f) => (muted ? 0 : item.volume ?? 1) * gainAt(item.startFrame + f) * fadeFactor(f, item.durationInFrames, item.fadeInFrames, item.fadeOutFrames)} />
@@ -382,7 +382,7 @@ export function TimelineComposition({ state, transparent }: { state: TimelineSta
     extendAfter.set(t.outgoingItemId, t.durationInFrames - half);
     const out = byId.get(t.outgoingItemId);
     const inc = byId.get(t.incomingItemId);
-    if (GLSL_TRANSITION_TYPES.has(t.type) && texturable(out) && texturable(inc) && !out?.filters && !inc?.filters && !out?.transform && !inc?.transform && !out?.keyframes && !inc?.keyframes && !out?.effects?.length && !inc?.effects?.length && !out?.stabilizedSrc && !inc?.stabilizedSrc) {
+    if (GLSL_TRANSITION_TYPES.has(t.type) && texturable(out) && texturable(inc) && !out?.filters && !inc?.filters && !out?.transform && !inc?.transform && !out?.keyframes && !inc?.keyframes && !out?.effects?.length && !inc?.effects?.length && !out?.stabilizedSrc && !inc?.stabilizedSrc && !out?.cutoutSrc && !inc?.cutoutSrc) {
       const from = inc!.startFrame - half; // R = incoming.from - floor(L/2)
       glWindows.push({
         key: t.id,

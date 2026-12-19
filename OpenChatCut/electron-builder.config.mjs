@@ -40,6 +40,7 @@ export default {
   ],
   asar: false,
   extraResources: [
+    { from: 'server/workers/advanced-edit.py', to: 'advanced-edit.py' },
     // dist 排除 media/uploads:vite 把 public/ 整个拷进 dist,用户素材(可达数 GB)
     // 会被烧进安装包。运行时 /media/uploads 由 uploadsMiddleware 从素材目录直读
     // (打包版 = userData),从不读 resources/dist —— 带上纯属死重。

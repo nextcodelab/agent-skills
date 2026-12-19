@@ -13,9 +13,12 @@ This is a living inventory, based on repository inspection on 2026-12-19. **Unve
 | Keyframe position, scale, rotation and opacity | `ItemKeyframes`, `TimelineComposition` | Implemented in code; unverified |
 | Captions and transcript editing | Caption editor and timeline tools | Implemented in code; unverified |
 | Agent edit commands and preview inspection | External agent bridge and MCP tool dispatch | Implemented in code; command coverage varies |
-| Agent footer progress | `agent_progress`, automatic action labels | Partial; progress percentages and history not implemented |
+| Agent footer progress | Broker and chat tool lifecycle, per-project history | Running, queued, completed, failed and timed-out logs; indeterminate progress |
 | Live preview of agent edits | `showEdits` after commands | Partial; intermediate frames not guaranteed |
-| Advanced AI effects, removal, tracking, optical flow | Roadmap | Planned; not guaranteed available |
+| AI subject removal | `remove_background`, local U2-NetP | Optional Python/model; inference and app export not yet verified |
+| Motion tracking | `track_motion`, template matching to overlay keyframes | Synthetic translation test passed; occlusion/scale tracking not supported |
+| Continuous speed curve | `set_continuous_speed_curve`, timestamp retiming | Synthetic video/audio test passed; no optical flow |
+| Optical-flow interpolation | Roadmap | Planned |
 
 ## Planned milestones
 

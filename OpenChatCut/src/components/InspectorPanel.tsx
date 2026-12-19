@@ -1,3 +1,4 @@
+import { AdvancedEditControl } from './AdvancedEditControl';
 import { useState } from 'react';
 import { theme } from '../theme';
 import type { PropSpec, Tpl } from '../types';
@@ -196,6 +197,8 @@ interface InspectorPanelProps {
   /** 变速 (0.1–8×); 预览/导出 preservePitch */
   onItemSpeedChange?: (rate: number) => void;
   onSpeedProfile?: () => string | null;
+  advancedOverlays?: TimelineItem[];
+  onAdvancedEdit?: (name:string,args:Record<string,unknown>)=>Promise<void>;
   onStabilizeVideo?: (action:'apply'|'clear',strength:StabilizeStrength) => Promise<void>;
   /** 响度归一到 -14 LUFS（分析后 set volume） */
   onNormalizeLoudness?: () => void | Promise<void>;
@@ -822,7 +825,7 @@ function EffectsControl({ item, onChange }: { item: TimelineItem; onChange: (eff
 
 // Property editor for the selected timeline item (sits under the preview).
 // Collapsible so it doesn't crowd the preview when you don't need it.
-export function InspectorPanel({ templates, selectedItem, fps, onItemPropChange, onItemVolumeChange, onItemFadeChange, onItemTransformChange, onItemFiltersChange, onAnimationPreset, onItemZoomChange, onItemEffectsChange, onItemSpeedChange, onSpeedProfile, onStabilizeVideo, onNormalizeLoudness, onIsolateVoice, getPlayhead, onSetReframeKeyframe, onRemoveReframeKeyframe, onSetItemKeyframe, onRemoveItemKeyframe, onSeek, transition, onAddTransition, onSetTransition, onRemoveTransition }: InspectorPanelProps) {
+export function InspectorPanel({ templates, selectedItem, fps, onItemPropChange, onItemVolumeChange, onItemFadeChange, onItemTransformChange, onItemFiltersChange, onAnimationPreset, onItemZoomChange, onItemEffectsChange, onItemSpeedChange, onSpeedProfile, advancedOverlays, onAdvancedEdit, onStabilizeVideo, onNormalizeLoudness, onIsolateVoice, getPlayhead, onSetReframeKeyframe, onRemoveReframeKeyframe, onSetItemKeyframe, onRemoveItemKeyframe, onSeek, transition, onAddTransition, onSetTransition, onRemoveTransition }: InspectorPanelProps) {
   const t = useT();
   const [collapsed, setCollapsed] = usePersistedState('cc.inspectorCollapsed', false);
   const schema = selectedItem
@@ -878,6 +881,7 @@ export function InspectorPanel({ templates, selectedItem, fps, onItemPropChange,
             {(selectedItem.kind === 'video' || selectedItem.kind === 'audio') && onIsolateVoice && (
               <><SectionLabel>{t('人声隔离')}</SectionLabel><IsolateVoiceControl item={selectedItem} onIsolate={onIsolateVoice} /></>
             )}
+            {onAdvancedEdit&&['image','video'].includes(selectedItem.kind)&&<><SectionLabel>{t('Advanced editing')}</SectionLabel><AdvancedEditControl key={selectedItem.id} item={selectedItem} overlays={advancedOverlays??[]} run={onAdvancedEdit}/></>}
             {selectedItem.kind==='video'&&onStabilizeVideo&&<><SectionLabel>{t('Stabilization')}</SectionLabel><StabilizeControl key={selectedItem.id} item={selectedItem} onChange={onStabilizeVideo}/></>}
             {(selectedItem.kind === 'video' || (selectedItem.kind === 'audio' && !selectedItem.transcript?.length)) && onItemSpeedChange && (
               <><SectionLabel>{t('变速')}</SectionLabel><SpeedControl item={selectedItem} onChange={onItemSpeedChange} />{onSpeedProfile&&selectedItem.durationInFrames>=3&&<button type="button" title={t('Split into three editable speed segments')} onClick={()=>{const error=onSpeedProfile();if(error)showAppToast(error);}}>{t('Apply fast–slow–fast ramp')}</button>}</>

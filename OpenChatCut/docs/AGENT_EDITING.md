@@ -54,7 +54,7 @@ Every MCP tool invocation is recorded by the broker, including project-control t
 - `set_clip_speed`: constant playback speed for video or untranscribed audio; preserves source span and ripples the same track.
 - `set_clip_audio`: volume and clip fades. Video fades affect both picture and audio.
 
-These controls are also available in the manual editor. Composited clips use a dissolve fallback instead of raw-pixel shader transitions that would ignore their edits. Automatic subject segmentation, motion tracking, smooth speed curves and physical touchscreen/export verification remain separate work.
+These controls are also available in the manual editor. Composited clips use a dissolve fallback instead of raw-pixel shader transitions that would ignore their edits. See the advanced local processing commands below. Physical touchscreen/export verification remains separate work.
 
 
 ## Stabilization and stepped speed profiles
@@ -62,3 +62,21 @@ These controls are also available in the manual editor. Composited clips use a d
 - `stabilize_clip` with `action:"apply"` and optional `strength:"light"|"medium"|"strong"` runs the local FFmpeg deshake filter on an uploaded video. `action:"clear"` restores the original picture. The generated silent visual proxy preserves original audio and timeline timing. Long source videos may exceed the command's processing timeout. This is camera-shake reduction, not subject tracking.
 - `set_clip_speed_profile` accepts 2–32 ordered local-frame/rate pairs starting at frame zero. It splits the original clip at those boundaries and retimes the segments as one undoable transaction, returning their IDs. This is a stepped ramp rather than a continuous interpolation. Apply before animation/transcription or transitions. The manual speed inspector includes a fast–slow–fast preset.
 - Touch timelines now expose wider trim handles on coarse pointers and cancel incomplete drags on pointer cancellation.
+
+## Advanced local media processing
+
+All three commands are registered in the editor tool catalog for Codex, Claude Code and the built-in chat. Call `read_timeline` first for exact clip IDs. The shared footer records running, success and failure; these synchronous jobs have a 145-second worker deadline. No fake progress percentage is reported. A concurrent advanced job is rejected rather than competing for memory.
+
+Install Python (3.11 or 3.12 recommended), FFmpeg and FFprobe on PATH, plus:
+
+```sh
+python -m pip install "rembg[cpu]" numpy Pillow
+```
+
+If using a virtual environment, set `OPENCHATCUT_PYTHON` to its Python executable before launching the desktop app. Provision the model in that environment before editing: `python -c "from rembg import new_session; new_session('u2netp')"`. Initial model download requires Internet; subsequent processing is local. Dependencies and model weights are not bundled.
+
+- **`remove_background`**: `{"itemId":"clip-id","action":"apply"}` (or `"clear"`). Uses U2-NetP subject segmentation for images and video, no green screen required. Produces PNG or transparent VP9 visual media; original source/audio remain. Video is limited to 300 full-source frames at timeline FPS; per-frame inference can flicker and may time out. Use a short uploaded source. Do not stack with stabilization, WebGL effects or transcript edits.
+- **`set_continuous_speed_curve`**: `{"itemId":"clip-id","action":"apply","knots":[{"position":0,"rate":2},{"position":0.5,"rate":0.5},{"position":1,"rate":2}]}`. Position is normalized source time, not output time. Provide 2–16 strictly increasing knots spanning 0–1; rates 0.1–8. Produces a single retimed video file with continuously integrated timestamps, frame sampling at project FPS (not optical-flow interpolation), and pitch-preserving audio approximated with short tempo segments. Same-track later clips ripple. Source span max 120s, output max 180s. Apply before animation, transitions, fades, transcription and proxy processing. `action:"clear"` restores the original media and speed if the rendered clip remains full-length, untrimmed and 1x; otherwise use Undo or reinsert the original. Source media is never overwritten.
+- **`track_motion`**: `{"itemId":"video-id","targetItemId":"overlay-id","region":{"x":0.3,"y":0.3,"width":0.2,"height":0.2},"stride":2,"confidence":0.65}`. The overlay must be an unlocked visual item on a separate track with the same start and duration. Place it above the video and position it initially. Tracking uses normalized template correlation on sampled source frames, creates editable linear x/y keyframes, and stops below the confidence threshold. Set `allowPartial:true` only if a partial path is acceptable and `replace:true` to overwrite existing x/y keyframes. Not object re-identification, rotation/scale tracking or an occlusion-aware AI tracker. Requires untransformed normal-speed source; max 300 samples.
+
+Synthetic processor checks: `python server/workers/verify-advanced-edit.py`. These verify retimed video/audio duration, a translating textured target, and VP9 alpha codec preservation; they do not verify segmentation inference or Electron export.
