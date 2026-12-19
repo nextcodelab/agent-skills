@@ -4,6 +4,7 @@ import type { PlayerRef } from '@remotion/player';
 import { theme } from './theme';
 import { ExportDialog } from './export/ExportDialog';
 import { TopBar } from './components/TopBar';
+import { DocumentationDialog } from './components/DocumentationDialog';
 import { ChatPanel } from './components/chat/ChatPanel';
 import { LibraryPanel } from './library/LibraryPanel';
 import { PreviewPanel } from './components/PreviewPanel';
@@ -77,6 +78,7 @@ export default function Editor({ initial, project, onHome, onRename }: EditorPro
   const docRef = useRef(doc);
   docRef.current = doc;
 // 创作模式:选中的技能 id 注入系统提示，并存入 IDB(不进 undo 历史)。
+  const [documentationOpen, setDocumentationOpen] = useState(false);
   const [creativeMode, setCreativeMode] = useState<string | null>(null);
   const creativeModeRef = useRef(creativeMode);
   creativeModeRef.current = creativeMode;
@@ -347,7 +349,9 @@ export default function Editor({ initial, project, onHome, onRename }: EditorPro
         canRedo={canRedo}
         onHome={onHome}
         onRename={onRename}
+        onDocumentation={() => setDocumentationOpen(true)}
       />
+      {documentationOpen && <DocumentationDialog onClose={() => setDocumentationOpen(false)} />}
       {exportOpen && (
         <ExportDialog state={state} projectName={project.name} onClose={() => setExportOpen(false)} />
       )}
