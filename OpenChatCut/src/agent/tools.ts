@@ -1,3 +1,4 @@
+import {localChoiceTool, listLocalChoices} from './tools/local-choice-tools';
 import Anthropic from '@anthropic-ai/sdk';
 import { ADVANCED_SCHEMAS, ADVANCED_NAMES, executeAdvanced } from './tools/advanced-edit';
 import type { AgentContext } from './context';
@@ -55,6 +56,7 @@ import { withProgressTargets, execUploadProgress, execVisualAnalysisProgress } f
 // one executes against the EditorCore command layer (tool == command). The
 // shape is Claude's Messages API tool-use, `strict`-exact.
 export const TOOL_SCHEMAS: Anthropic.Tool[] = [
+  localChoiceTool,
   ...CLIP_TOOL_SCHEMAS,
   ...ADVANCED_SCHEMAS,
   { name:'stabilize_clip',description:'Apply or clear local FFmpeg camera-shake stabilization for an uploaded video clip. Generates a silent visual proxy; original audio, source and timeline timing are preserved. May take up to 150 seconds.',input_schema:{type:'object',properties:{itemId:{type:'string'},action:{type:'string',enum:['apply','clear']},strength:{type:'string',enum:['light','medium','strong']}},required:['itemId','action']} },
@@ -357,6 +359,7 @@ function findItem(ctx: AgentContext, itemId: unknown) {
 
 // Execute a tool call against the live editor. Returns a JSON-serializable result.
 export async function executeTool(name: string, args: Args, ctx: AgentContext): Promise<unknown> {
+  if (name === localChoiceTool.name) return listLocalChoices(args);
   if(ADVANCED_NAMES.has(name))return executeAdvanced(name,args,ctx);
   if(name==='stabilize_clip'){
     const state=ctx.getState(), item=state.items.find(it=>it.id===args.itemId), timeline=ctx.getDoc().activeTimelineId;

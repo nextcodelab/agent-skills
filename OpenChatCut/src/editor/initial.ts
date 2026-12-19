@@ -1,3 +1,4 @@
+import {englishTemplate} from './englishTemplates';
 import templatesJson from '../../assets/templates/openchatcut-templates.json';
 import socialShortsJson from '../../assets/templates/social-shorts-templates.json';
 import kouboScenesJson from '../../assets/templates/koubo-scenes-templates.json';
@@ -13,7 +14,7 @@ export const TEMPLATES = [
   ...(templatesJson as Tpl[]),
   ...(socialShortsJson as Tpl[]),
   ...(kouboScenesJson as Tpl[]),
-];
+].map(englishTemplate);
 
 const pick = (name: string): Tpl => TEMPLATES.find((t) => t.name.includes(name)) ?? TEMPLATES[0];
 const seedItem = (id: string, tpl: Tpl, startFrame: number) => ({

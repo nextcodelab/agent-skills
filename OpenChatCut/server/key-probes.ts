@@ -44,7 +44,7 @@ export function minimaxPostCheck(bodyText: string): string | null {
     const code = body.base_resp?.status_code ?? 0;
     if (code === 0) return null;
     const msg = body.base_resp?.status_msg ?? '';
-    const hint = code === 1004 ? '（鉴权失败，检查 Key）' : '';
+    const hint = code === 1004 ? ' (authentication failed; check the API key)' : '';
     return `MiniMax base_resp ${code}${msg ? ` · ${sanitize(msg)}` : ''}${hint}`;
   } catch {
     return null; // 非 JSON 的 2xx 按成功算
@@ -209,13 +209,13 @@ export const PROBES: Record<string, ProbeDef> = {
 /** 非 2xx 状态 → 用户能读懂的结论(鉴权 / 地址 / 限流 / 其他)。 */
 export function classifyStatus(status: number, bodyText: string): ProbeResult {
   if (status === 401 || status === 403) {
-    return { ok: false, status, message: `鉴权失败（HTTP ${status}）· Key 无效、过期或无此接口权限` };
+    return { ok: false, status, message: `Authentication failed (HTTP ${status}). The key may be invalid, expired, or missing a permission.` };
   }
   if (status === 404) {
-    return { ok: false, status, message: '探测端点 404 · Base URL 可能填错（或该服务不认此探测路径）' };
+    return { ok: false, status, message: 'Test endpoint returned 404. Check the Base URL and supported endpoint.' };
   }
   if (status === 429) {
-    return { ok: true, status, message: '鉴权通过（HTTP 429 限流，说明 Key 有效）' };
+    return { ok: false, status, message: 'The provider returned HTTP 429. Check your rate limit or remaining credits.' };
   }
   const detail = sanitize(bodyText);
   return { ok: false, status, message: `HTTP ${status}${detail ? ` · ${detail}` : ''}` };
@@ -228,7 +228,7 @@ export function networkMessage(error: unknown): string {
     : String(error);
   // 注意:undici 自带 10s 连接超时,常先于我们 12s 的整体闸触发,不写死秒数。
   if (/timeout|abort/i.test(raw)) {
-    return '连接超时 · 服务不可达或网络受限（可能需代理），不代表 Key 错误';
+    return 'Connection timed out. Check network access to the provider.';
   }
   return `网络不可达 · ${sanitize(raw)} · 本机连不上该服务（可能需代理），不代表 Key 错误`;
 }
@@ -247,10 +247,10 @@ export function makeGetter(overrides: Record<string, unknown>): Get {
 /** 跑一个厂商页的连通性探测。未配置 / 未知页在发请求前就返回,不打网络。 */
 export async function runProbe(page: string, overrides: Record<string, unknown>): Promise<ProbeResult> {
   const probe = PROBES[page];
-  if (!probe) return { ok: false, message: '该厂商暂不支持连接测试' };
+  if (!probe) return { ok: false, message: 'Connection testing is unavailable for this provider.' };
   const get = makeGetter(overrides);
   const ready = probe.needs.some((group) => group.every((n) => get(n).length > 0));
-  if (!ready) return { ok: false, message: '尚未填写 API Key · 填好后再点测试' };
+  if (!ready) return { ok: false, message: 'Enter an API key before testing.' };
   const started = Date.now();
   try {
     const response = await probe.run(get);
@@ -259,7 +259,7 @@ export async function runProbe(page: string, overrides: Record<string, unknown>)
     if (response.ok) {
       const vendorError = probe.postCheck?.(bodyText) ?? null;
       if (vendorError) return { ok: false, status: response.status, latencyMs, message: vendorError };
-      const okText = probe.okText?.(bodyText) ?? '连接成功 · 鉴权通过';
+      const okText = probe.okText?.(bodyText) ?? 'Connection successful · Authentication passed';
       return { ok: true, status: response.status, latencyMs, message: `${okText} · ${latencyMs}ms` };
     }
     return { ...classifyStatus(response.status, bodyText), latencyMs };

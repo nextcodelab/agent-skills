@@ -1,3 +1,4 @@
+import {localVoicePreviews} from './local-voice-preview';
 import {createReadStream} from 'node:fs';
 import {readdir,readFile,realpath,stat} from 'node:fs/promises';
 import path from 'node:path';
@@ -51,6 +52,7 @@ async function catalog(){
 }
 export function localLibrary():Plugin{
   return {name:'portable-library',configureServer(server){
+    const voices=localVoicePreviews(root);
     let cache:ReturnType<typeof catalog>|undefined;
     server.middlewares.use('/api/local-library',async(req,res)=>{
       const host=req.headers.host??'';
@@ -66,6 +68,25 @@ export function localLibrary():Plugin{
       if(req.method!=='GET')return fail(405);
       try{
         const query=new URL(req.url??'/','http://'+host).searchParams;
+        if(query.has('voices')){
+          if(req.headers['x-editor-local']!=='1')return fail(403);
+          const model=voices.models.find(value=>value===query.get('model'));
+          if(!model)return fail(400);
+          const catalog=await voices.catalog(model);
+          const id=query.get('voice');
+          if(id===null){
+            res.setHeader('Content-Type','application/json');
+            res.end(JSON.stringify(catalog));
+            return;
+          }
+          const voice=catalog.find(entry=>entry.voice===id);
+          if(!voice)return fail(404);
+          const sample=await voices.preview(model,voice);
+          if(!sample)return fail(429);
+          res.setHeader('Content-Type','audio/wav');
+          res.end(sample);
+          return;
+        }
         if(query.has('skills')){
           if(req.headers['x-editor-local']!=='1')return fail(403);
           const list=await skills();

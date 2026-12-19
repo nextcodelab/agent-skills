@@ -16,12 +16,24 @@ export function changedClips(before:TimelineState,after:TimelineState):Change[]{
 export function showEdits(before:TimelineState,after:TimelineState,demo=false){
   if(typeof document==='undefined'||document.hidden)return 0;
   const changes=demo?after.items.map(i=>({id:i.id,name:i.name||i.kind,action:'Preview'})):changedClips(before,after);
-  const viewport=document.querySelector('[data-edit-viewport]')?.getBoundingClientRect();
-  if(!changes.length||!viewport)return 0;
+  const scroller=document.querySelector<HTMLElement>('[data-edit-viewport]');
+  if(!changes.length||!scroller)return 0;
   const origin=document.querySelector('.studio-route')?.getBoundingClientRect();
   const sx=origin?origin.left+origin.width*.55:60,sy=origin?origin.top:100;
   const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
   const clips=new Map(Array.from(document.querySelectorAll<HTMLElement>('[data-edit-clip]'),el=>[el.dataset.editClip,el] as const));
+  const firstTarget=changes.map(change=>clips.get(change.id)).find(Boolean);
+  if(!demo&&firstTarget){
+    const bounds=scroller.getBoundingClientRect(),rect=firstTarget.getBoundingClientRect();
+    const left=bounds.left+Number(scroller.dataset.editViewport||0);
+    if(rect.bottom<=bounds.top+32||rect.top>=bounds.bottom){
+      scroller.scrollTop+=rect.top-bounds.top-scroller.clientHeight/2+rect.height/2;
+    }
+    if(rect.right<=left||rect.left>=bounds.right){
+      scroller.scrollLeft+=rect.left-left-(bounds.right-left)/3;
+    }
+  }
+  const viewport=scroller.getBoundingClientRect();
   let count=0;
   for(const change of changes){
     const el=clips.get(change.id);
@@ -31,8 +43,9 @@ export function showEdits(before:TimelineState,after:TimelineState,demo=false){
     const right=Math.min(rect.right,viewport.right),top=Math.max(rect.top,viewport.top+32),bottom=Math.min(rect.bottom,viewport.bottom);
     if(right<=left||bottom<=top)continue;
     const delay=count++*260;
+    const duration=change.action==='Add'||change.action==='Move'?3400:1150;
     const x=Math.min(left+65,(left+right)/2),y=(top+bottom)/2;
-    el.animate([{outline:'2px solid #5affdc',outlineOffset:'-2px',filter:'brightness(1.5)'},{outline:'2px solid transparent',outlineOffset:'-2px',filter:'brightness(1)'}],{duration:850,delay:reduced?0:delay+690});
+    el.animate([{outline:'2px solid #5affdc',outlineOffset:'-2px',filter:'brightness(1.5)'},{outline:'2px solid transparent',outlineOffset:'-2px',filter:'brightness(1)'}],{duration:850,delay:reduced?0:delay+duration*.61});
     if(!reduced){
       const cursor=document.createElement('div');
       cursor.setAttribute('aria-hidden','true');
@@ -43,6 +56,13 @@ export function showEdits(before:TimelineState,after:TimelineState,demo=false){
       badge.style.cssText='margin-top:12px;max-width:180px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:7px 12px;border:1px solid #afffed;background:linear-gradient(110deg,#60ffdc,#78caff);border-radius:4px 14px 14px 14px;font:600 12px Segoe UI;color:#052532';
       badge.textContent='✦ '+change.action+' · '+change.name;
       cursor.append(arrow,badge);
+      if(change.action==='Add'||change.action==='Move'){
+        const ghost=document.createElement('div');
+        ghost.style.cssText='position:absolute;left:10px;top:-41px;width:146px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:8px 10px;border:1px solid #8fffe7;border-radius:5px;background:#144b49;color:#eaffff;font:600 12px Segoe UI;box-shadow:0 4px 12px #0009';
+        ghost.textContent=change.name;
+        cursor.append(ghost);
+        ghost.animate([{opacity:1},{opacity:1,offset:.62},{opacity:0,offset:.74},{opacity:0}],{duration,delay,fill:'both'});
+      }
       document.body.append(cursor);
       const pose=(a:number,b:number,angle:number,scale:number)=>`translate3d(${a}px,${b}px,0) rotate(${angle}deg) scale(${scale})`;
       const motion=cursor.animate([
@@ -53,7 +73,7 @@ export function showEdits(before:TimelineState,after:TimelineState,demo=false){
         {transform:pose(x,y,0,.84),offset:.66},
         {transform:pose(x,y,0,1),opacity:1,offset:.81},
         {transform:pose(x,y-12,0,.92),opacity:0}
-      ],{duration:1150,delay,fill:'both',easing:'linear'});
+      ],{duration,delay,fill:'both',easing:'linear'});
       motion.finished.then(()=>cursor.remove(),()=>cursor.remove());
     }
     if(count===4)break;

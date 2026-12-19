@@ -1,3 +1,4 @@
+import legacyTemplateNames from '../i18n/dict/en/templates-data';
 import { timelineTrackIds, trackKind, type DesignStyle, type MediaAsset, type MediaFolder, type ProjectDoc, type Timeline, type TimelineState } from '../editor/types';
 import {
   kvDel as idbDel,
@@ -94,7 +95,16 @@ function stripTimelineAssets(timeline: Timeline): Timeline {
 /** One-time legacy migration: aliases used to be item ids. Replace them with
  * deterministic stable ids so V1/V2/A1/A2 may safely renumber after inserts. */
 function normalizeTimelineTracks(timeline: Timeline): Timeline {
-  const clean = stripTimelineAssets(timeline);
+  const stripped = stripTimelineAssets(timeline);
+  const clean = {
+    ...stripped,
+    name: stripped.name.replace(/^序列\s*(\d+)$/, 'Sequence $1'),
+    items: stripped.items.map(item => {
+      const name = item.kind === 'solid' && item.name === '纯色' ? 'Solid Color'
+        : item.kind === 'motion-graphic' ? legacyTemplateNames[item.name] ?? item.name : item.name;
+      return name === item.name ? item : {...item, name};
+    }),
+  };
   const ids = timelineTrackIds(clean);
   const alreadyStable = !!clean.trackOrder?.length
     && ids.every((id) => clean.tracks?.[id]?.kind === 'video' || clean.tracks?.[id]?.kind === 'audio');
@@ -283,7 +293,8 @@ export async function listProjects(opts?: { includeDeleted?: boolean }): Promise
   try {
     const all = await readIndex();
     const filtered = opts?.includeDeleted ? all : all.filter((m) => !m.deletedAt);
-    return filtered.sort((a, b) => b.updatedAt - a.updatedAt);
+    return filtered.map(meta => meta.name === '示例工程' ? {...meta, name: 'Sample Project'} : meta)
+      .sort((a, b) => b.updatedAt - a.updatedAt);
   } catch {
     return [];
   }

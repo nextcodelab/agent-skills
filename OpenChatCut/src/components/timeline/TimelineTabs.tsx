@@ -36,7 +36,7 @@ export function TimelineTabs({ doc, commands }: TimelineTabsProps) {
           <div
             key={tl.id}
             onClick={() => !active && commands.switchTimeline(tl.id)}
-            onDoubleClick={() => { setRenaming(tl.id); setDraft(tl.name); }}
+            onDoubleClick={() => { setRenaming(tl.id); setDraft(tl.name.replace(/^序列 (\d+)$/, 'Sequence $1')); }}
             title={t('单击切换 · 双击重命名')}
             style={{
       display: 'flex', alignItems: 'center', gap: 6, padding: '4px 8px', borderRadius: 4, cursor: 'pointer', flexShrink: 0,

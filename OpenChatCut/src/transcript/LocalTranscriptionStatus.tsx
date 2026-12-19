@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 
 type LocalStatus = { available: boolean; engine?: string | null; model?: string | null; multilingual?: boolean; reason?: string };
 
-export function LocalTranscriptionStatus() {
+export function useLocalTranscriptionStatus() {
   const [status, setStatus] = useState<LocalStatus | null>(null);
   useEffect(() => {
     const controller = new AbortController();
@@ -13,6 +13,11 @@ export function LocalTranscriptionStatus() {
     return () => controller.abort();
   }, []);
 
+  return status;
+}
+
+export function LocalTranscriptionStatus() {
+  const status = useLocalTranscriptionStatus();
   const ready = status?.available === true;
   const label = status === null
     ? 'Whisper · Checking…'

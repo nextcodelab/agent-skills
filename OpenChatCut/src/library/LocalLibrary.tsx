@@ -1,3 +1,4 @@
+import {VoiceShelf} from './VoiceShelf';
 import {SkillShelf} from './SkillShelf';
 import {useEffect,useState} from 'react';
 import type {MediaAsset} from '../editor/types';
@@ -46,13 +47,15 @@ export function LocalLibrary({onImport}:{onImport:(file:File)=>Promise<MediaAsse
   }
   return <div className="local-shelf">
     <div className="ls-bar">
-      <button aria-pressed={group!=='tools'&&group!=='skills'} onClick={()=>choose('')}>Assets · {entries.length-tools}</button>
+      <button aria-pressed={group!=='tools'&&group!=='skills'&&group!=='voices'} onClick={()=>choose('')}>Assets · {entries.length-tools}</button>
       <button aria-pressed={group==='tools'} onClick={()=>choose('tools')}>Tools · {tools}</button>
       <button aria-pressed={group==='skills'} onClick={()=>{setSkillsOpened(true);choose('skills');}}>Skills</button>
+      <button aria-pressed={group==='voices'} onClick={()=>choose('voices')}>Voices</button>
       <button disabled={busy} style={{marginLeft:'auto'}} onClick={()=>{setActive('');setRefresh(v=>v+1);}}>↻ Refresh</button>
     </div>
     {skillsOpened&&<div style={{display:group==="skills"?"contents":"none"}}><SkillShelf refresh={refresh}/></div>}
-    {group!=="skills"&&<>
+    {group==='voices'&&<VoiceShelf refresh={refresh}/>}
+    {group!=='skills'&&group!=='voices'&&<>
     <div className="ls-bar">
       <input type="search" aria-label="Search local library" placeholder="Search local files…" value={search} onChange={e=>{setSearch(e.target.value);setLimit(32);setActive('');}}/>
       {group!=='tools'&&<select aria-label="Asset category" value={group} onChange={e=>choose(e.target.value)}>

@@ -26,7 +26,17 @@ function attachCaptions(ctx:AgentContext,args:Record<string,unknown>){
   return {clipId:clip.id,words:transcript.length};
 }
 const previewTool={name:'live_preview',description:'Demo agent cursor motion without editing (demo), inspect, play or pause the active sequence at a timeline frame.',input_schema:{type:'object',properties:{action:{type:'string',enum:['status','play','pause','demo']},frame:{type:'integer'}},required:['action']}};
-const capturePreviewTool={name:'capture_preview_frame',description:'Return an image of the frame already visible in the connected desktop editor preview. Does not seek, extract a source frame, or save a file. Use this to visually inspect the current playhead frame.',input_schema:{type:'object',properties:{}}};
+const capturePreviewTool={
+  name:'capture_preview_frame',
+  description:'Inspect one displayed desktop timeline frame. For timing-only edits use read_timeline and skip images. Pass frame to pause and seek, and knownPreviewId from a frame you already saw to get a text-only response if unchanged. Captures the live preview without opening the source or rendering a video.',
+  input_schema:{
+    type:'object',
+    properties:{
+      frame:{type:'integer',minimum:0,description:'Exact zero-based timeline frame. Omit to inspect the current frame while paused.'},
+      knownPreviewId:{type:'string',description:'ID of a preview image you already received. An unchanged view returns metadata only.'},
+    },
+  },
+};
 const layersTool={name:'add_title_layers',description:'Set captionTrack=true for sequential animated captions on one editable lane. Add editable text or solid layers together, front first. Curves map x,y,scale,opacity,rotation to arrays of local [frame,value] pairs.',input_schema:{type:'object',properties:{timelineId:{type:'string'},requestId:{type:'string'},captionTrack:{type:'boolean'},layers:{type:'array',items:{type:'object',properties:{text:{type:'string'},color:{type:'string'},size:{type:'number'},start:{type:'integer'},duration:{type:'integer'},curves:{type:'object'}},required:['color','start','duration']}}},required:['timelineId','requestId','layers']}};
 function addLayers(ctx:AgentContext,args:Record<string,unknown>){
   const {timelineId,requestId,layers}=args;
@@ -109,6 +119,15 @@ async function sendResult(id: string, ok: boolean, value: unknown): Promise<void
   if (!response.ok && response.status !== 404) throw Error('Unable to deliver command result');
 }
 
+type PreviewCapture = Awaited<ReturnType<NonNullable<Window['openChatCutDesktop']>['capturePreviewFrame']>>;
+const previewSnapshots = new WeakMap<PreviewRef,{
+  doc: ReturnType<AgentContext['getDoc']>;
+  frame: number;
+  sizeKey: string;
+  id: string;
+  capture: PreviewCapture;
+}>();
+
 async function executeExternalCall(
   call: ExternalCall,
   ctx: AgentContext,
@@ -138,11 +157,43 @@ async function executeExternalCall(
     if(call.name===capturePreviewTool.name){
       const stage=document.querySelector('.cc-preview-stage');
       const desktop=window.openChatCutDesktop;
-      if(!stage||!desktop?.capturePreviewFrame) throw Error('Open the desktop editor preview to capture its visible frame');
+      const p=player.current;
+      if(!stage||!p||!desktop?.capturePreviewFrame) throw Error('Open the desktop editor preview to capture its visible frame');
+      const requested=call.arguments.frame;
+      if(requested!==undefined){
+        const state=ctx.getState();
+        const duration=Math.max(state.fps,...state.items.map(item=>item.startFrame+item.durationInFrames));
+        if(typeof requested!=='number'||!Number.isInteger(requested)||requested<0||requested>=duration) throw Error('Frame outside timeline');
+        p.pause();
+        if(p.getCurrentFrame()!==requested){
+          p.seekTo(requested);
+          await nextPaint();
+          await nextPaint();
+        }
+      }
+      if(p.isPlaying()) throw Error('Pause playback or pass an exact frame before capturing');
+      const frame=p.getCurrentFrame();
+      if(requested!==undefined&&requested!==frame) throw Error('The preview has not reached the requested frame');
+      const doc=ctx.getDoc();
       const bounds=stage.getBoundingClientRect();
-      const capture=await desktop.capturePreviewFrame({x:bounds.left,y:bounds.top,width:bounds.width,height:bounds.height});
-      const frame=player.current?.getCurrentFrame()??0;
-      return sendResult(call.id,true,{frame,mimeType:capture.mimeType,width:capture.width,height:capture.height,__images:[{base64:capture.base64,mimeType:capture.mimeType,frame}]});
+      const sizeKey=[bounds.x,bounds.y,bounds.width,bounds.height].join(':');
+      const prior=previewSnapshots.get(player);
+      const valid=prior?.doc===doc&&prior.frame===frame&&prior.sizeKey===sizeKey;
+      const metadata={frame,timelineId:doc.activeTimelineId,projectId};
+      if(valid&&call.arguments.knownPreviewId===prior.id){
+        return sendResult(call.id,true,{...metadata,previewId:prior.id,unchanged:true});
+      }
+      const capture=valid ? prior.capture : await desktop.capturePreviewFrame({
+        x:bounds.left,y:bounds.top,width:bounds.width,height:bounds.height,
+      });
+      if(p.isPlaying()||frame!==p.getCurrentFrame()||doc!==ctx.getDoc()){
+        throw Error('The preview changed during capture. Pause and try the requested frame again.');
+      }
+      const previewId=valid ? prior.id : crypto.randomUUID();
+      previewSnapshots.set(player,{doc,frame,sizeKey,id:previewId,capture});
+      return sendResult(call.id,true,{...metadata,previewId,reused:valid,
+        mimeType:capture.mimeType,width:capture.width,height:capture.height,
+        __images:[{base64:capture.base64,mimeType:capture.mimeType,frame}]});
     }
     const before=ctx.getState();
     const beforeDoc=ctx.getDoc();

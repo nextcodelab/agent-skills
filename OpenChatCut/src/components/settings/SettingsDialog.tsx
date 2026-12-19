@@ -1,3 +1,6 @@
+import {ProjectPlugins} from '../ProjectPlugins';
+import {useLocalTools, type LocalTool} from './localTools';
+import {useLocalTranscriptionStatus} from '../../transcript/LocalTranscriptionStatus';
 import { useEffect, useRef, useState } from 'react';
 import { theme } from '../../theme';
 import { t, useT } from '../../i18n/locale';
@@ -107,20 +110,19 @@ function useHover(): [boolean, { onMouseEnter: () => void; onMouseLeave: () => v
 }
 
 /** 左树能力选中 + 中列厂商选中;切能力时中列重置为该能力第一家。 */
-function useTreeSelection(): {
-  group: SettingsGroup; page: SettingsVendorPage;
+function useTreeSelection(initialGroup?: string, initialVendor?: string): {
+  group: SettingsGroup; vendorKey: string;
   selectGroup: (key: string) => void; selectVendor: (key: string) => void;
 } {
-  const first = SETTINGS_CATEGORIES[0].groups[0];
+  const first = initialGroup ? findGroup(initialGroup) : SETTINGS_CATEGORIES[0].groups[0];
   const [groupKey, setGroupKey] = useState<string>(first.key);
-  const [vendorKey, setVendorKey] = useState<string>(first.vendors[0].key);
+  const [vendorKey, setVendorKey] = useState<string>(initialVendor ?? '');
   const group = findGroup(groupKey);
-  const page = group.vendors.find((v) => v.key === vendorKey) ?? group.vendors[0];
   const selectGroup = (key: string): void => {
     setGroupKey(key);
-    setVendorKey(findGroup(key).vendors[0].key);
+    setVendorKey('');
   };
-  return { group, page, selectGroup, selectVendor: setVendorKey };
+  return { group, vendorKey, selectGroup, selectVendor: setVendorKey };
 }
 
 // ── 主组件 ────────────────────────────────────────────────────────────────
@@ -133,15 +135,25 @@ function applySavedToAgent(next: KeyStatusResponse): void {
   if (next.models?.LLM_MODEL !== undefined) setLlmModel(next.models.LLM_MODEL);  // '' = 回默认
 }
 
-export function SettingsDialog({ onClose }: { onClose: () => void }) {
+export function SettingsDialog({ onClose, initialGroup, initialVendor }: { onClose: () => void; initialGroup?: string; initialVendor?: string }) {
   const t = useT();
   const { status, setStatus, loadError } = useKeyStatus();
+  const [tab, setTab] = useState<'providers' | 'plugins'>('providers');
+  const [pluginsOpened, setPluginsOpened] = useState(false);
+  const [pluginRefresh, setPluginRefresh] = useState(0);
+  const whisper = useLocalTranscriptionStatus();
   const [values, setValues] = useState<Values>({});
-  const { group, page, selectGroup, selectVendor } = useTreeSelection();
+  const { group, vendorKey, selectGroup, selectVendor } = useTreeSelection(initialGroup, initialVendor);
+  const tools = useLocalTools();
+  const local = (tools ?? []).filter(tool => tool.group === group.key && tool.folder !== 'captioning');
+  const selectedLocal = local.find(tool => 'local/' + tool.folder === vendorKey) ?? (!vendorKey && group.key !== 'transcription' ? local[0] : undefined);
+  const page = group.vendors.find(vendor => vendor.key === vendorKey) ?? group.vendors[0];
+  const activeVendor = selectedLocal ? 'local/' + selectedLocal.folder : page?.key;
   const [reveal, setReveal] = useState(false);
   const { save, saving, msg, error } = useSaveKeys(values, (next) => {
     setStatus(next);
     applySavedToAgent(next);
+    setPluginRefresh(value => value + 1);
     setValues({});
   });
   const dirty = Object.keys(values).length > 0;
@@ -168,15 +180,33 @@ export function SettingsDialog({ onClose }: { onClose: () => void }) {
         <header style={head}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
             <span style={{ color: theme.accent, display: 'inline-flex' }}><Icon name="sliders" size={15} /></span>
-            <b style={{ fontSize: 14 }}>{t('设置 · API 密钥')}</b>
+            <b style={{ fontSize: 14 }}>Settings · Tools & Providers</b>
           </div>
           <button onClick={onClose} title={t('关闭')} style={iconBtn}><Icon name="x" size={15} /></button>
         </header>
-        <div style={bodyRow}>
-          <CapabilityTree status={status} activeGroup={group.key} onSelect={selectGroup} />
-          <VendorList group={group} activeVendor={page.key} onSelectVendor={selectVendor} ctx={ctx} />
-          <VendorPane page={page} hint={group.hint} ctx={ctx} />
+        <div className="settings-tabs" role="group" aria-label="Settings sections">
+          <button type="button" aria-pressed={tab === 'providers'} onClick={() => setTab('providers')}>Tools &amp; Providers</button>
+          <button type="button" aria-pressed={tab === 'plugins'} onClick={() => {
+            setPluginsOpened(true);
+            setTab('plugins');
+          }}>Local Plugins</button>
         </div>
+        {pluginsOpened && <div hidden={tab !== 'plugins'} className="settings-plugins-body">
+          <ProjectPlugins refresh={pluginRefresh} onConfigure={(groupKey, key) => {
+            selectGroup(groupKey);
+            selectVendor(key);
+            setTab('providers');
+          }}/>
+        </div>}
+        {tab === 'providers' && <div style={bodyRow}>
+          <CapabilityTree status={status} activeGroup={group.key} onSelect={selectGroup} />
+          <VendorList group={group} activeVendor={activeVendor} onSelectVendor={selectVendor}
+            ctx={ctx} whisperReady={whisper?.available === true} local={local} />
+          {selectedLocal ? <LocalToolSettings key={selectedLocal.folder} tool={selectedLocal}/>
+            : page?.key === 'transcription/whisper' ? <WhisperSettings status={whisper}/>
+            : page ? <VendorPane page={page} hint={group.hint} ctx={ctx}/>
+            : <p style={{padding: 20, color: theme.textDim}}>No local tool folders found in this category.</p>}
+        </div>}
         <FooterBar reveal={reveal} onReveal={setReveal} message={message}
           dirty={dirty} saving={saving} onClose={onClose} onSave={() => { void save(); }} />
       </div>
@@ -256,14 +286,21 @@ function GroupRow({ title, on, active, onSelect }: {
 
 // ── 中栏(路由 select + 厂商列表) ─────────────────────────────────────────
 
-function VendorList({ group, activeVendor, onSelectVendor, ctx }: {
-  group: SettingsGroup; activeVendor: string; onSelectVendor: (key: string) => void; ctx: FieldCtx;
+function VendorList({ group, activeVendor, onSelectVendor, ctx, whisperReady, local }: {
+  group: SettingsGroup; activeVendor: string | undefined; onSelectVendor: (key: string) => void; ctx: FieldCtx;
+  whisperReady: boolean;
+  local: LocalTool[];
 }) {
   return (
     <div style={vendorCol}>
       {group.route && <div style={routeBox}><FieldRow field={group.route} ctx={ctx} /></div>}
+      {local.map(tool => {
+        const key = 'local/' + tool.folder;
+        return <VendorRow key={key} page={{key, vendor: 'localdisk', title: tool.name, fields: []}}
+          on active={activeVendor === key} onSelect={() => onSelectVendor(key)}/>;
+      })}
       {group.vendors.map((p) => (
-        <VendorRow key={p.key} page={p} on={vendorConfigured(ctx.status, p)}
+        <VendorRow key={p.key} page={p} on={p.key === 'transcription/whisper' ? whisperReady : vendorConfigured(ctx.status, p)}
           active={p.key === activeVendor} onSelect={() => onSelectVendor(p.key)} />
       ))}
     </div>
@@ -375,3 +412,33 @@ const iconBtn: React.CSSProperties = { background: 'none', border: 'none', color
   const btnGhost: React.CSSProperties = { font: 'inherit', fontSize: 12.5, background: 'transparent', color: theme.text, border: `0.5px solid ${theme.border}`, borderRadius: 4, padding: '6px 13px', cursor: 'pointer' };
   const btnPrimary: React.CSSProperties = { font: 'inherit', fontSize: 12.5, fontWeight: 600, background: theme.accent, color: theme.onAccent, border: 'none', borderRadius: 4, padding: '6px 16px' };
 const code: React.CSSProperties = { fontFamily: 'ui-monospace, monospace', fontSize: 10, background: theme.panelAlt, padding: '1px 4px', borderRadius: 4 };
+
+function WhisperSettings({status}: {status: ReturnType<typeof useLocalTranscriptionStatus>}) {
+  const [copyNote, setCopyNote] = useState('');
+  const folder = '../media-tools-skills/tools/captioning';
+  return <div style={{flex: 1, minWidth: 0, padding: 20, overflow: 'auto', fontSize: 13}}>
+    <h2 style={{margin: '0 0 8px', fontSize: 17}}>Whisper · Local</h2>
+    <p role="status" style={{color: status?.available ? ON : theme.textDim}}>
+      {status === null ? 'Checking local toolkit…' : status.available ? 'Ready · Multilingual' : 'Local toolkit unavailable'}
+    </p>
+    <p>The Transcript tab uses this offline engine. No API key is needed.</p>
+    <p><code>{folder}</code></p>
+    <button type="button" onClick={() => void navigator.clipboard.writeText(folder)
+      .then(() => setCopyNote('Path copied.'), () => setCopyNote('Select the path above to copy it.'))}>Copy path</button>
+    {copyNote && <span role="status" style={{marginLeft: 8}}>{copyNote}</span>}
+    {status?.available && <p>Engine: {status.engine} · Model: {status.model}</p>}
+    {status && !status.available && <p>{status.reason} Keep the portable toolkit beside OpenChatCut.</p>}
+  </div>;
+}
+function LocalToolSettings({tool}: {tool: LocalTool}) {
+  const [notice, setNotice] = useState('');
+  return <div style={{flex: 1, minWidth: 0, padding: 20, overflow: 'auto', fontSize: 13}}>
+    <h2 style={{margin: '0 0 8px', fontSize: 17}}>{tool.name}</h2>
+    <p style={{color: ON}}>Local folder found</p>
+    {tool.description && <p>{tool.description}</p>}
+    <p><code style={{overflowWrap: 'anywhere'}}>{tool.path}</code></p>
+    <button type="button" onClick={() => void navigator.clipboard.writeText(tool.path)
+      .then(() => setNotice('Path copied.'), () => setNotice('Select the path above to copy it.'))}>Copy path</button>
+    {notice && <span role="status" style={{marginLeft: 8}}>{notice}</span>}
+  </div>;
+}

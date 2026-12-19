@@ -3,26 +3,8 @@ import { theme } from '../theme';
 import { Icon, type IconName } from './icons';
 import { ExportHistory } from './ExportHistory';
 import { SkinPicker } from './settings/SkinPicker';
-import { getLocale, setLocale, useT } from '../i18n/locale';
+import { useT } from '../i18n/locale';
 import { invokeAction } from '../shortcuts/actionRegistry';
-
-// 语言切换:文本小丸显示当前语言,点击中英互切。
-// 编辑器顶栏与 Dashboard 顶栏共用(从这里导出)。
-export function LocaleToggle() {
-  const t = useT();
-  const locale = getLocale();
-  return (
-    <button
-      title={t('切换界面语言')}
-      aria-label={t('切换界面语言')}
-      onClick={() => setLocale(locale === 'zh' ? 'en' : 'zh')}
-      style={{ minWidth: 30, height: 22, background: 'none', border: `0.5px solid ${theme.border}`, borderRadius: 4, cursor: 'pointer', padding: '0 5px', fontSize: 11, fontWeight: 600, letterSpacing: 0.3, color: theme.textDim, display: 'grid', placeItems: 'center' }}
-      onMouseEnter={(e) => { e.currentTarget.style.color = theme.text; e.currentTarget.style.background = theme.panelAlt; }}
-      onMouseLeave={(e) => { e.currentTarget.style.color = theme.textDim; e.currentTarget.style.background = 'none'; }}>
-      {locale === 'zh' ? '中' : 'EN'}
-    </button>
-  );
-}
 
 interface TopBarProps {
   projectName: string;
@@ -86,7 +68,7 @@ export function TopBar({ projectName, canUndo, canRedo, exporting, onHome, onRen
       <TBtn icon="history" title={t('历史版本')} onClick={() => invokeAction('open-history', undefined, 'toolbar')} />
       {/* self-contained: trigger + popover, global export history, zero props */}
       <ExportHistory />
-      <LocaleToggle />
+
       <TBtn icon="layoutPanel" title={t('切换面板布局')} onClick={() => invokeAction('toggle-layout', undefined, 'toolbar')} />
       <button onClick={() => invokeAction('open-export', undefined, 'toolbar')} disabled={exporting} title={t('导出 MP4')}
         style={{ width: 58, height: 26, background: theme.accent, color: theme.onAccent, border: 'none', borderRadius: 2, padding: 0, fontSize: 12, fontWeight: 600, cursor: exporting ? 'default' : 'pointer', opacity: exporting ? 0.6 : 1, marginLeft: 4 }}>

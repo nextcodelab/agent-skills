@@ -1,11 +1,14 @@
+import {createPortal} from 'react-dom';
+import './animation-picker.css';
 import { CapCutImport } from './CapCutImport';
+import { animationBrief, animationStyles, type AnimationStyle } from '../editor/animationStarters';
 import { useEffect, useRef, useState } from 'react';
 import { theme } from '../theme';
 import { loadProject, loadProjectThumb, saveProjectThumb, type ProjectMeta } from '../persist/projectStore';
 import { BrandMark, Icon, OpenChatCutWordmark } from './icons';
 import { SettingsDialog } from './settings/SettingsDialog';
 import { SkinPicker } from './settings/SkinPicker';
-import { LocaleToggle } from './TopBar';
+
 import { MediaCleanupDialog } from '../media/MediaCleanupDialog';
 import { t, useT } from '../i18n/locale';
 import { ShortcutsDialog } from '../shortcuts/ShortcutsDialog';
@@ -14,6 +17,7 @@ interface DashboardProps {
   projects: ProjectMeta[];
   onOpen: (id: string) => void;
   onNew: () => void;
+  onStartAnimation: (style: AnimationStyle) => Promise<void>;
   onRename: (id: string, name: string) => void;
   onDuplicate: (id: string) => void;
   onDelete: (id: string) => Promise<void>;
@@ -55,11 +59,46 @@ async function renderProjectPoster(m: ProjectMeta): Promise<string | null> {
   return b64 ? `data:image/jpeg;base64,${b64}` : null;
 }
 
-export function Dashboard({ projects, onOpen, onNew, onRename, onDuplicate, onDelete, onExport, onImport, onCapCut }: DashboardProps) {
+export function Dashboard({ projects, onOpen, onNew, onStartAnimation, onRename, onDuplicate, onDelete, onExport, onImport, onCapCut }: DashboardProps) {
   const t = useT();
   const [editingId, setEditingId] = useState<string | null>(null);
   const [draft, setDraft] = useState('');
   const [confirmId, setConfirmId] = useState<string | null>(null);
+  const [info, setInfo] = useState<{style: AnimationStyle; anchor: HTMLButtonElement} | null>(null);
+  const infoRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!info) return;
+    const close = () => setInfo(null);
+    const outside = (event: PointerEvent) => {
+      if (event.target instanceof Element &&
+        !infoRef.current?.contains(event.target) && !event.target.closest('.cc-animation-info')) close();
+    };
+    const escape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        close();
+        info.anchor.focus();
+      }
+    };
+    const scroll = (event: Event) => {
+      if (event.target instanceof Node && infoRef.current?.contains(event.target)) return;
+      close();
+    };
+    document.addEventListener('pointerdown', outside);
+    document.addEventListener('keydown', escape);
+    window.addEventListener('resize', close);
+    document.addEventListener('scroll', scroll, true);
+    infoRef.current?.querySelector('button')?.focus({preventScroll: true});
+    return () => {
+      document.removeEventListener('pointerdown', outside);
+      document.removeEventListener('keydown', escape);
+      window.removeEventListener('resize', close);
+      document.removeEventListener('scroll', scroll, true);
+    };
+  }, [info]);
+  const infoStyle = info?.style;
+  const infoAnchor = info?.anchor.getBoundingClientRect();
+  const flyoutWidth = Math.min(330, window.innerWidth - 24);
+  const [selectedStyle, setSelectedStyle] = useState<AnimationStyle | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const [cleanupOpen, setCleanupOpen] = useState(false);
@@ -140,7 +179,7 @@ export function Dashboard({ projects, onOpen, onNew, onRename, onDuplicate, onDe
           <button onClick={() => setShortcutsOpen(true)} title={t('编辑快捷键')} className="cc-header-btn" style={settingsBtn}>
             <Icon name="keyboard" size={16} />
           </button>
-          <LocaleToggle />
+
           <SkinPicker />
           <button onClick={() => setSettingsOpen(true)} title={t('设置 · API 密钥')} className="cc-header-btn" style={settingsBtn}>
             <Icon name="sliders" size={16} />
@@ -224,6 +263,63 @@ export function Dashboard({ projects, onOpen, onNew, onRename, onDuplicate, onDe
           ))}
         </div>
 
+        <section id="animation-templates" aria-labelledby="animation-templates-heading"
+            style={{ border: `1px solid ${theme.border}`, borderRadius: 4, background: theme.panel, padding: 12, marginTop: 24 }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, marginBottom: 10 }}>
+              <div>
+                <h2 id="animation-templates-heading" style={{ fontSize: 14, margin: '0 0 3px' }}>Animation Templates</h2>
+                <div style={{ color: theme.textDim, fontSize: 12 }}>Pick a visual reference and start with an editable animated title.</div>
+              </div>
+              <button type="button" disabled={!selectedStyle || busy} className="cc-animation-button" style={importBtn}
+                onClick={() => {
+                  if (selectedStyle) void runTransfer(onStartAnimation(selectedStyle).then(() => ''));
+                }}>Start Animation</button>
+            </div>
+            <div role="group" aria-label="Animation styles"
+              style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(138px, 1fr))', gap: 8 }}>
+              {animationStyles.map(style => (
+                <div key={style.name} className="cc-animation-card">
+                <button type="button" className="cc-animation-style" aria-pressed={selectedStyle === style}
+                  onClick={() => setSelectedStyle(style)}
+                  style={{ width: '100%', height: '100%', background: theme.bg, color: theme.text, textAlign: 'left', padding: 0, borderRadius: 3, overflow: 'hidden',
+                    cursor: 'pointer', border: `1px solid ${selectedStyle === style ? '#f4965e' : theme.border}` }}>
+                  <img src={style.thumbnail} alt="" loading="lazy"
+                    style={{ display: 'block', width: '100%', aspectRatio: '16 / 9', objectFit: 'cover' }} />
+                  <span style={{ display: 'block', padding: '6px 8px', fontSize: 12 }}>{style.name}</span>
+                </button>
+                  <button type="button" className="cc-animation-info" aria-label={'Info for ' + style.name}
+                    aria-expanded={infoStyle === style} aria-controls="animation-template-details"
+                    title="Template info"
+                    onClick={event => setInfo(infoStyle === style ? null : {style, anchor: event.currentTarget})}>
+                    <span aria-hidden="true">ⓘ</span>
+                  </button>
+                </div>
+              ))}
+            </div>
+            {infoStyle && infoAnchor && createPortal(
+              <div ref={infoRef} id="animation-template-details" role="dialog" aria-label={infoStyle.name} className="cc-animation-details"
+                style={{border: `1px solid ${theme.border}`, background: theme.panel, color: theme.text, width: flyoutWidth,
+                  left: Math.max(12, Math.min(infoAnchor.right - flyoutWidth, window.innerWidth - flyoutWidth - 12)),
+                  ...(window.innerHeight - infoAnchor.bottom >= 260
+                    ? {top: infoAnchor.bottom + 6, maxHeight: window.innerHeight - infoAnchor.bottom - 18}
+                    : {bottom: window.innerHeight - infoAnchor.top + 6, maxHeight: infoAnchor.top - 18})}}>
+                <div className="cc-animation-details-header">
+                  <strong>{infoStyle.name}</strong>
+                  <button type="button" className="cc-animation-flyout-close" aria-label="Close template info"
+                    onClick={() => { info?.anchor.focus(); setInfo(null); }}><Icon name="x" size={13}/></button>
+                </div>
+                <p>{infoStyle.description}</p>
+                <strong>Recommended AI skills</strong>
+                <ul>
+                  {infoStyle.skills.map(skill => <li key={skill}>
+                    <code>../media-tools-skills/.agents/skills/{skill}/SKILL.md</code>
+                  </li>)}
+                </ul>
+                <button type="button" style={importBtn} onClick={() => void navigator.clipboard.writeText(animationBrief(infoStyle))
+                  .then(() => setNote('Template brief copied.'), () => setNote('Could not copy template brief.'))}>Copy AI brief</button>
+              </div>, document.body
+            )}
+          </section>
        </div>
       </main>
 

@@ -212,6 +212,7 @@ export const SETTINGS_CATEGORIES: readonly SettingsCategory[] = [
         ] },
       { key: 'transcription', title: '转写 / 口播剪辑', hint: 'transcribe_track · 词级字幕、清口水、删词。',
         vendors: [
+          { key: 'transcription/whisper', vendor: 'localdisk', title: 'Whisper · Local', fields: [] },
           { key: 'transcription/assemblyai', vendor: 'assemblyai', title: 'AssemblyAI',
             fields: [secret('ASSEMBLYAI_API_KEY', 'API Key')] },
         ] },
@@ -248,6 +249,8 @@ export const SETTINGS_CATEGORIES: readonly SettingsCategory[] = [
   {
     key: 'tools', title: '增强工具', icon: 'sliders',
     groups: [
+      { key: 'animation', title: 'Animation Tools', hint: 'Portable tools for creating and rendering animation.', vendors: [] },
+      { key: 'editing', title: 'Media Tools', hint: 'Portable tools for editing, inspection, and rendering.', vendors: [] },
       { key: 'sandbox', title: '沙箱执行', hint: 'run_code · 云端沙箱运行 ffmpeg / node / python。',
         vendors: [
           { key: 'sandbox/e2b', vendor: 'e2b', title: 'E2B',

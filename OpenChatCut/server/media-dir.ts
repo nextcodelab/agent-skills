@@ -155,24 +155,24 @@ export async function mediaDirProbe(get: (name: KeyName) => string): Promise<Res
 }
 
 export async function checkMediaDir(raw: string): Promise<DirProbeBody> {
-  if (!raw.trim()) return { ok: true, note: `未设置 · 使用默认目录 ${DEFAULT_UPLOAD_DIR}` };
+  if (!raw.trim()) return { ok: true, note: `Using the default directory: ${DEFAULT_UPLOAD_DIR}` };
   const dir = expandMediaDir(raw);
-  if (!dir) return { ok: false, error: '必须是绝对路径（可用 ~/ 开头）' };
+  if (!dir) return { ok: false, error: 'Use an absolute path or start with ~/.' };
   try {
     await mkdir(dir, { recursive: true });
     const probe = join(dir, `.cc-dir-probe-${process.pid}`);
     await writeFile(probe, 'ok');
     await unlink(probe);
-    return { ok: true, note: `目录可写 · ${dir}` };
+    return { ok: true, note: `Directory is writable: ${dir}` };
   } catch (err) {
-    return { ok: false, error: `目录不可写 · ${err instanceof Error ? err.message : String(err)}` };
+    return { ok: false, error: `Directory is not writable: ${err instanceof Error ? err.message : String(err)}` };
   }
 }
 
 export function mediaDirPostCheck(bodyText: string): string | null {
   try {
     const body = JSON.parse(bodyText) as DirProbeBody;
-    return body.ok ? null : (body.error ?? '目录检查失败');
+    return body.ok ? null : (body.error ?? 'Directory check failed');
   } catch {
     return null;
   }

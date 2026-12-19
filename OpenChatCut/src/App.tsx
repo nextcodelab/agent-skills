@@ -1,6 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import { theme } from './theme';
 import { Dashboard } from './components/Dashboard';
+import { animationBrief, animationStarter } from './editor/animationStarters';
 import {
   listProjects, loadProject, createProject, renameProject, duplicateProject,
   randomProjectName, docFromTimeline, hasProjectHistory, type ProjectMeta,
@@ -114,6 +115,11 @@ export default function App() {
     <Dashboard
       projects={projects}
       onOpen={(id) => go(`#/editor/${id}`)}
+      onStartAnimation={async (style) => {
+        const meta = await createProject(style.name + ' Animation', docFromTimeline(animationStarter(style), 'Animation'), {description: animationBrief(style)});
+        await refresh();
+        go(`#/editor/${meta.id}`);
+      }}
       onNew={async () => { const m = await createProject(randomProjectName(), emptyDoc()); await refresh(); go(`#/editor/${m.id}`); }}
       onRename={async (id, name) => { await renameProject(id, name); refresh(); }}
       onDuplicate={async (id) => { await duplicateProject(id); refresh(); }}
