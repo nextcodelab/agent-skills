@@ -112,6 +112,13 @@ export function useTimelinePointer(deps: PointerDeps) {
       points, thresholdFrames: SNAP_PX / px,
     });
   };
+  const clampLeftTrim = (id: string, baseStart: number, baseDur: number, baseSrcIn: number, delta: number) => {
+    const item = state.items.find(it => it.id === id);
+    const media = item?.kind === 'audio' || item?.kind === 'video';
+    const rate = item?.kind === 'audio' && item.transcript?.length ? 1 : item?.playbackRate ?? 1;
+    const earliest = media ? Math.min(baseStart, Math.floor(baseSrcIn / rate)) : baseStart;
+    return { delta: Math.max(-earliest, Math.min(delta, baseDur - 1)), media, rate };
+  };
   const onPointerMove = (e: React.PointerEvent) => {
     if (marquee) {
       setMarquee((m) => (m ? { ...m, x1: e.clientX, y1: e.clientY } : m));
@@ -135,7 +142,8 @@ export function useTimelinePointer(deps: PointerDeps) {
     const rawDelta = Math.round((e.clientX - drag.startX) / px);
     const { deltaF, snapAt } = applySnap(drag.mode, drag.baseStart, drag.baseDur, rawDelta);
     const targetTrack = drag.mode === 'move' ? trackFromClientY(e.clientY) : drag.baseTrack;
-    setDrag((d) => (d ? { ...d, deltaF, targetTrack, snapAt } : d));
+    const bounded = drag.mode === 'trim-left' ? clampLeftTrim(drag.id, drag.baseStart, drag.baseDur, drag.baseSrcIn, deltaF).delta : deltaF;
+    setDrag((d) => (d ? { ...d, deltaF: bounded, targetTrack, snapAt: bounded === deltaF ? snapAt : null } : d));
   };
   const onPointerUp = () => {
     if (marquee) {
@@ -208,8 +216,8 @@ export function useTimelinePointer(deps: PointerDeps) {
       }
     } else if (mode === 'trim-left') {
       // clamp so the source in-point can't go negative (limits how far left media extends)
-      const d = Math.max(Math.min(deltaF, baseDur - 1), -baseSrcIn);
-      if (d !== 0) commands.setItemTiming(id, { startFrame: Math.max(0, baseStart + d), durationInFrames: baseDur - d, srcInFrame: baseSrcIn + d });
+      const { delta: d, media, rate } = clampLeftTrim(id, baseStart, baseDur, baseSrcIn, deltaF);
+      if (d !== 0) commands.setItemTiming(id, { startFrame: baseStart + d, durationInFrames: baseDur - d, ...(media ? { srcInFrame: Math.max(0, baseSrcIn + Math.round(d * rate)) } : {}) });
     } else if (mode === 'trim-right') {
       const newDur = Math.max(1, baseDur + deltaF);
       const actual = newDur - baseDur;

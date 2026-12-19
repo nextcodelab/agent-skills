@@ -1,5 +1,6 @@
 import type Anthropic from '@anthropic-ai/sdk';
 import type { AgentContext } from '../context';
+import { makeDraft } from '../../editor/store';
 import type { ClipEffect, ClipEffectValue, TimelineItem, TransitionType, ZoomEffect, ZoomShape } from '../../editor/types';
 import { defaultTrackId, resolveTrackId } from '../../editor/types';
 import { ALL_FX } from '../../gl/fx/effects';
@@ -73,7 +74,10 @@ export const EDIT_ITEM_TOOL_NAMES = new Set(EDIT_ITEM_TOOL_SCHEMAS.map((t) => t.
 function findItem(items: TimelineItem[], id: unknown): TimelineItem | null {
   const q = String(id ?? '');
   if (!q) return null;
-  return items.find((it) => it.id === q || it.id.startsWith(q)) ?? null;
+  const exact = items.find(it => it.id === q);
+  if (exact) return exact;
+  const matches = items.filter(it => it.id.startsWith(q));
+  return matches.length === 1 ? matches[0] : null;
 }
 
 function cleanOverrides(raw: unknown): Record<string, ClipEffectValue> {
@@ -595,72 +599,43 @@ export async function execEditItemTool(name: string, args: Args, ctx: AgentConte
     };
   }
 
-  // Phase 1: validate every operation; one failure rolls back the whole batch.
-  // Path-prefix errors like "updates[0]: …" match the live agent feedback shape.
-  const plans: OpResult[] = [];
-  const pathOf = (bucket: string, i: number, err: string) =>
-    err.startsWith(`${bucket}[`) ? err : `${bucket}[${i}]: ${err}`;
-
-  for (let i = 0; i < adds.length; i++) {
-    const raw = adds[i];
-    if (!raw || typeof raw !== 'object') plans.push({ error: pathOf('adds', i, 'invalid add entry') });
-    else {
-      const r = validateAdd(ctx, raw as Record<string, unknown>);
-      plans.push(r.error ? { ...r, error: pathOf('adds', i, String(r.error)) } : r);
-    }
-  }
-  for (let i = 0; i < updates.length; i++) {
-    const raw = updates[i];
-    if (!raw || typeof raw !== 'object') plans.push({ error: pathOf('updates', i, 'invalid update entry') });
-    else {
-      const r = validateUpdate(ctx, raw as Record<string, unknown>);
-      plans.push(r.error ? { ...r, error: pathOf('updates', i, String(r.error)) } : r);
-    }
-  }
-  for (let i = 0; i < deletes.length; i++) {
-    const raw = deletes[i];
-    if (!raw || typeof raw !== 'object') plans.push({ error: pathOf('deletes', i, 'invalid delete entry') });
-    else {
-      const r = validateDelete(ctx, raw as Record<string, unknown>);
-      plans.push(r.error ? { ...r, error: pathOf('deletes', i, String(r.error)) } : r);
-    }
-  }
-
-  const failed = plans.filter((p) => p.error);
-  if (failed.length) {
-    return {
-      ok: false,
-      atomic: true,
-      validateOnly,
-      aborted: true,
-      failed: failed.length,
-      results: plans,
-      // Lead with one actionable error so the agent can fix and retry.
-      error: String(failed[0]!.error),
-      note: 'No mutations applied (atomic batch). Fix errors and retry. Use only supported fields from the edit_item schema.',
-    };
-  }
-
-  if (validateOnly) {
-    return {
-      ok: true,
-      atomic: true,
-      validateOnly: true,
-      wouldApply: plans.length,
-      results: plans.map((p) => ({ ok: true, kind: p.kind, plan: p.plan, preview: p })),
-    };
-  }
-
-  // Phase 2 — commit in order
+  // Validate and execute each op against an isolated draft. Later ops see earlier
+  // changes (especially effect stacks and transitions). Publish only on success.
+  const draft = makeDraft(ctx.getDoc());
+  const staged: AgentContext = { ...ctx, commands: draft.commands, getDoc: draft.getDoc, getState: draft.getState };
   const results: OpResult[] = [];
-  for (const plan of plans) results.push(commitPlan(ctx, plan, ripple));
-  const commitFailed = results.filter((r) => r.error);
-  return {
-    ok: commitFailed.length === 0,
-    atomic: true,
-    validateOnly: false,
-    ripple,
-    results,
-    ...(commitFailed.length ? { failed: commitFailed.length } : {}),
-  };
+  const groups = [
+    { bucket: 'adds', entries: adds, validate: validateAdd },
+    { bucket: 'updates', entries: updates, validate: validateUpdate },
+    { bucket: 'deletes', entries: deletes, validate: validateDelete },
+  ];
+  const abort = (error: string) => ({ ok: false, atomic: true, validateOnly, aborted: true, error, results,
+    note: 'No mutations applied. Fix the failed operation and retry.' });
+  for (const { bucket, entries, validate } of groups) {
+    for (let i = 0; i < entries.length; i++) {
+      try {
+        const raw = entries[i];
+        if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return abort(`${bucket}[${i}]: invalid entry`);
+        const plan = validate(staged, raw as Record<string, unknown>);
+        if (plan.error || !plan.ok) return abort(`${bucket}[${i}]: ${String(plan.error ?? 'invalid operation')}`);
+        const before = draft.getState();
+        const target = before.items.find(it => it.id === (plan.itemId ?? plan.targetItemId ?? plan.incomingItemId));
+        const transition = before.transitions?.find(t => t.id === plan.id);
+        const track = plan.track ?? target?.track ?? transition?.trackId;
+        if (typeof track === 'string' && before.tracks?.[track]?.locked || target && before.tracks?.[target.track]?.locked) {
+          return abort(`${bucket}[${i}]: track is locked`);
+        }
+        const result = commitPlan(staged, plan, ripple);
+        if (!result.ok || result.error) return abort(`${bucket}[${i}]: ${String(result.error ?? 'operation rejected')}`);
+        results.push(validateOnly ? { ok: true, kind: plan.kind, plan: plan.plan, preview: plan } : result);
+      } catch (error) {
+        return abort(`${bucket}[${i}]: ${error instanceof Error ? error.message : String(error)}`);
+      }
+    }
+  }
+  if (validateOnly) return { ok: true, atomic: true, validateOnly: true, wouldApply: results.length, results };
+  // Replay the specific actions, not a full snapshot, so proposal review and undo
+  // retain the existing action model. One history step for the entire batch.
+  ctx.commands.batch(draft.takeActions().flatMap(a => a.type === 'batch' ? a.actions : [a]), 'Edit items');
+  return { ok: true, atomic: true, validateOnly: false, ripple, results };
 }

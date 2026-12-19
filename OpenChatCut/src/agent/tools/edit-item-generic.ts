@@ -27,7 +27,10 @@ const finiteNum = (v: unknown): number | undefined =>
 function findItem(items: TimelineItem[], id: unknown): TimelineItem | null {
   const q = String(id ?? '');
   if (!q) return null;
-  return items.find((it) => it.id === q || it.id.startsWith(q)) ?? null;
+  const exact = items.find(it => it.id === q);
+  if (exact) return exact;
+  const matches = items.filter(it => it.id.startsWith(q));
+  return matches.length === 1 ? matches[0] : null;
 }
 
 /** Reject unknown fields with actionable edit_item errors. */
@@ -235,9 +238,10 @@ export function validateGenericAdd(
   if (asset.kind !== type) return { error: `asset ${asset.id} is kind=${asset.kind}, not ${type} — pass type:"${asset.kind}"` };
 
   const family = type === 'audio' ? 'audio' : 'video';
-  const track = resolveTrackId(state, entry.track ?? entry.trackId ?? (family === 'audio' ? 'A1' : 'V1'), family)
-    ?? defaultTrackId(state, family);
+  const requested = entry.track ?? entry.trackId;
+  const track = requested === undefined ? defaultTrackId(state, family) : resolveTrackId(state, requested, family);
   if (!track) return { error: `no ${family} track for placement — create one with edit_track first` };
+  if (state.tracks?.[track]?.locked) return { error: 'Destination track is locked' };
 
   const startFrame = finiteNum(entry.startFrame) ?? finiteNum(entry.fromFrame);
   const durationInFrames = finiteNum(entry.durationInFrames);
