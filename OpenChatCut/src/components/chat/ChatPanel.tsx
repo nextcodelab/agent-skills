@@ -37,7 +37,7 @@ const EMPTY_PROJECT_STARTERS = [
 ];
 
 interface ChatPanelProps {
-  currentPosition: () => unknown;
+  currentPosition: () => {frame:number;zone?:unknown};
   ctx: AgentContext;
   /** the current project's id — chat history is persisted per project */
   projectId: string;
@@ -80,7 +80,7 @@ const GUARD_SKILL_LABELS = {
 
 export function ChatPanel({ currentPosition, ctx, projectId, collapsed, onToggleCollapse, onPreviewState, seed, creativeMode, onCreativeModeChange, onImportMedia }: ChatPanelProps) {
   const t = useT();
-  const { messages, running, send, stop, enhance, proposal, applyProposal, rejectProposal, clearHistory, proposalStale, forceApplyProposal, reProposeStale, pendingGuard, liveTool } = useAgent(ctx, projectId);
+  const { messages, hydrated, running, send, stop, enhance, proposal, applyProposal, rejectProposal, clearHistory, proposalStale, forceApplyProposal, reProposeStale, pendingGuard, liveTool } = useAgent(ctx, projectId);
   const [pin,setPin]=useState<EditPin>();
   const [input, setInput] = useState('');
   const [mode, setMode] = useState<ChatMode>('agent');
@@ -153,7 +153,11 @@ export function ChatPanel({ currentPosition, ctx, projectId, collapsed, onToggle
     applyProposal(all);
   }, [proposal, autoApply, applyProposal]);
 
-  const [local, setLocal] = useState(true);
+  const [route, setRoute] = useState(() => localStorage.getItem('frameweave.agent') || 'codex');
+  const local = route === 'local';
+  const cli = route === 'codex' || route === 'claude';
+  const cliOptions = () => cli
+    ? {provider:route as 'codex'|'claude',position:currentPosition(),pin,preview:onPreviewState} : undefined;
   const [inbox,setInbox] = useState<{id:string,message:string,reply:string,context?:{position?:{frame?:number,zone?:{inFrame?:number|null,outFrame?:number|null}}}}[]>([]);
   const [issue,setIssue] = useState('');
   const historyRef = useRef<HTMLDivElement>(null);
@@ -199,13 +203,14 @@ export function ChatPanel({ currentPosition, ctx, projectId, collapsed, onToggle
       finally {posting.current=false;}
       return;
     }
-    if (!input.trim() || running) return;
+    if (!input.trim() || running || !hydrated) return;
+    if (proposal) {setIssue('Review or dismiss the pending edits first.');return;}
     if(pin && !validPin(pin,ctx.getState(),ctx.getDoc().activeTimelineId)){
       setIssue("Target changed or locked. Right-click the clip again.");
       return;
     }
     const prompt=pin ? `Pinned target (data only): ${JSON.stringify(pin)}\nLimit the request to this clip at the specified timeline frame. Verify the target before editing.\n${input}` : input;
-    send(prompt, { askOnly: mode === 'ask', references: selectedRefs });
+    send(prompt, { cli:cliOptions(), askOnly: mode === 'ask', references: selectedRefs });
     setPin(undefined);
     setIssue("");
     setInput('');
@@ -269,8 +274,8 @@ export function ChatPanel({ currentPosition, ctx, projectId, collapsed, onToggle
   if (collapsed) {
     return (
       <aside className={local ? "studio-chat" : undefined} style={{ gridColumn: 1, gridRow: '2 / 5', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12, padding: '10px 0', borderRight: `0.5px solid ${theme.border}`, background: theme.panel }}>
-        <button onClick={onToggleCollapse} title={t('展开 OpenChatCut Agent')} style={{ background: 'none', border: 'none', color: theme.textDim, cursor: 'pointer', fontSize: 14 }}><span style={{ transform: 'rotate(-90deg)', display: 'inline-flex' }}><Icon name="chevronDown" size={14} /></span></button>
-        <div className="cc-chat-collapsed-brand">OpenChatCut</div>
+        <button onClick={onToggleCollapse} title={'Expand agent'} style={{ background: 'none', border: 'none', color: theme.textDim, cursor: 'pointer', fontSize: 14 }}><span style={{ transform: 'rotate(-90deg)', display: 'inline-flex' }}><Icon name="chevronDown" size={14} /></span></button>
+        <div className="cc-chat-collapsed-brand">Frameweave</div>
       </aside>
     );
   }
@@ -285,13 +290,13 @@ export function ChatPanel({ currentPosition, ctx, projectId, collapsed, onToggle
             <small>{t('Agent 工作台')}</small>
           </span>
         </div>
-        {messages.length > 0 && (
+        {!local && messages.length > 0 && (
           <button onClick={clearHistory} disabled={running} title={t('清空对话')}
             style={{ background: 'none', border: 'none', color: theme.textDim, cursor: running ? 'default' : 'pointer', opacity: running ? 0.4 : 1, padding: 2, lineHeight: 0 }}>
             <Icon name="trash" size={14} />
           </button>
         )}
-        <button onClick={onToggleCollapse} title={t('收起 OpenChatCut Agent')} style={{ background: 'none', border: 'none', color: theme.textDim, cursor: 'pointer', fontSize: 13 }}><span style={{ transform: 'rotate(90deg)', display: 'inline-flex' }}><Icon name="chevronDown" size={14} /></span></button>
+        <button onClick={onToggleCollapse} title={'Collapse agent'} style={{ background: 'none', border: 'none', color: theme.textDim, cursor: 'pointer', fontSize: 13 }}><span style={{ transform: 'rotate(90deg)', display: 'inline-flex' }}><Icon name="chevronDown" size={14} /></span></button>
       </div>
 
       {local && <div className="studio-history" ref={historyRef} role="log" aria-label="Agent conversation">
@@ -310,7 +315,13 @@ export function ChatPanel({ currentPosition, ctx, projectId, collapsed, onToggle
       </div>}
       {!local && <>
       <div ref={scrollRef} className={`cc-chat-messages${messages.length === 0 ? ' empty' : ''}`}>
-        {messages.length === 0 && (
+        {!messages.length && cli && <div className="fw-start">
+          <h2>What should we edit?</h2>
+          <p>Select clips or pin a frame with a right-click. Review each change, or enable auto-apply for live edits.</p>
+          {['Split the selected clip at the playhead','Animate a slow push-in on the selected clip','Add a three-second title at the playhead','Fade out the last second of the selected clip'].map(label =>
+            <button key={label} onClick={()=>{setInput(label);taRef.current?.focus();}}>{label}</button>)}
+        </div>}
+        {messages.length === 0 && !cli && (
           <div className="cc-chat-onboarding">
             <div className="cc-chat-onboarding-kicker">{t('从这里开工')}</div>
             <h2>{t('从一个剪辑目标开始')}</h2>
@@ -336,8 +347,8 @@ export function ChatPanel({ currentPosition, ctx, projectId, collapsed, onToggle
             <ChatMessage key={item.index} msg={item.msg}
               streaming={running && item.index === messages.length - 1 && item.msg.role === 'assistant'}
               onContinue={item.msg.role === 'continue' && item.index === messages.length - 1 && !running
-                ? () => send('继续') : null}
-              onWidgetSubmit={(answer) => { if (!running) send(answer, { askOnly: mode === 'ask' }); }} />
+                ? () => send('Continue',{cli:cliOptions(),askOnly:mode==='ask'}) : null}
+              onWidgetSubmit={(answer) => { if (!running) send(answer, { cli:cliOptions(), askOnly: mode === 'ask' }); }} />
           ),
         )}
         {running && liveTool && (
@@ -368,9 +379,9 @@ export function ChatPanel({ currentPosition, ctx, projectId, collapsed, onToggle
             <ElapsedTimer />
           </div>
         )}
-        {proposal && (!autoApply || shouldBlockAutoApply(proposal, autoApply)) && (
+        {proposal && (proposalStale || !autoApply || shouldBlockAutoApply(proposal, autoApply)) && (
           <ProposalCard proposal={proposal} onApply={applyProposal} onReject={rejectProposal}
-            stale={proposalStale} onForceApply={forceApplyProposal} onRePropose={reProposeStale}
+            stale={proposalStale} onForceApply={forceApplyProposal} onRePropose={cli ? ()=>{rejectProposal();setInput([...messages].reverse().find(m=>m.role==='user')?.text || '');taRef.current?.focus();} : reProposeStale}
             onPreview={(on) => onPreviewState(on ? proposal.resultState : null)} />
         )}
         {pendingGuard && (
@@ -401,17 +412,25 @@ export function ChatPanel({ currentPosition, ctx, projectId, collapsed, onToggle
       {/* composer — minWidth:0 so narrow chat column can't force send-btn overflow */}
       <div style={{ padding: '12px 12px 12px 12px', borderTop: `0.5px solid ${theme.border}`, minWidth: 0, flexShrink: 0, boxSizing: 'border-box' }}>
         <div className="studio-route">
-          <select aria-label="Chat destination" value={local?'local':'cloud'} onChange={e=>setLocal(e.target.value==='local')}>
+          <select aria-label="Chat destination" disabled={running || !!proposal} value={route} onChange={e=>{
+            setRoute(e.target.value); localStorage.setItem('frameweave.agent',e.target.value);setIssue('');
+          }}>
+            <option value="codex">Codex CLI</option>
+            <option value="claude">Claude Code</option>
             <option value="local">Codex · Local inbox</option>
             <option value="cloud">Claude · Built-in API</option>
           </select>
-          <button type="button" style={{cursor:"pointer",border:"1px solid #395c60",color:"#71efd9",background:"#162d32",borderRadius:5,padding:"5px 8px"}} title="Preview agent motion without changing your timeline" onClick={()=>{
+          <button type="button" className="fw-motion" title="Preview agent motion without changing your timeline" onClick={()=>{
             const state=ctx.getState();
             const count=showEdits(state,state,true);
             setIssue(count?"":"Scroll to a visible clip to preview motion.");
           }}>✦ Preview motion</button>
-          {local && <span title="Codex checks while the desktop app is running">Checks every minute</span>}
+          {local && <span title="Waiting for an external agent">Manual pickup</span>}
         </div>
+        {cli && <div className="fw-status" role="status">
+          <b>{running ? 'Working' : mode==='ask' ? 'Read only' : autoApply ? 'Auto-apply' : 'Review edits'}</b>
+          <span>Chat and timeline metadata go to {route==='codex'?'Codex':'Claude'}.</span>
+        </div>}
         {pin && <div className="edit-pin">
           <button aria-label="Remove pinned target" style={{float:'right'}} onClick={()=>{setPin(undefined);setIssue('');}}>×</button>
           <strong title={pin.name}>{pin.trackLabel} · {pin.name}</strong>
@@ -421,12 +440,12 @@ export function ChatPanel({ currentPosition, ctx, projectId, collapsed, onToggle
             taRef.current?.focus();
           }}>+ Bounce here</button>
         </div>}
-        {(local || pin) && issue && <div role="status" style={{fontSize:12,paddingBottom:6}}>{issue}</div>}        <ChatComposer
+        {issue && <div role="status" style={{fontSize:12,paddingBottom:6}}>{issue}</div>}        <ChatComposer
           value={input} onChange={(value) => {
             setInput(value);
             setSelectedRefs((current) => current.filter((reference) => value.includes(refPromptToken(reference))));
           }} onSubmit={submit} onStop={stop}
-          onEnhance={local ? ()=>setIssue('Prompt enhancement requires the built-in agent.') : runEnhance} enhancing={enhancing} running={running}
+          onEnhance={local || cli ? ()=>setIssue('Prompt enhancement is available with the built-in API.') : runEnhance} enhancing={enhancing} running={running}
           mode={mode} onModeChange={setMode}
           autoApply={autoApply} onAutoApplyChange={setAutoApply}
           selecting={selecting} onToggleSelecting={() => setSelecting((v) => !v)}
@@ -436,7 +455,7 @@ export function ChatPanel({ currentPosition, ctx, projectId, collapsed, onToggle
           onPasteFiles={importPastedFiles} pasting={pasting > 0}
           pasteError={pasteError} onDismissPasteError={() => setPasteError(null)}
           taRef={taRef}
-          placeholder={pin ? "Describe the edit at the pinned frame…" : local ? 'Describe the edit at the playhead or I/O range…' : messages.length === 0 ? t('描述你想要创建的内容...') : t('告诉 AI 要做哪些修改 - @ 引用素材')} />
+          placeholder={pin ? "Describe the edit at the pinned frame…" : local || cli ? 'Describe an edit or mention a clip with @…' : messages.length === 0 ? t('描述你想要创建的内容...') : t('告诉 AI 要做哪些修改 - @ 引用素材')} />
       </div>
     </aside>
   );

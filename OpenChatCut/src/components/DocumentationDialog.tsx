@@ -25,7 +25,7 @@ export function DocumentationDialog({ onClose }: { onClose: () => void }) {
   return (
     <div role="presentation" onMouseDown={e => { if (e.target === e.currentTarget) onClose(); }}
       style={{ position: 'fixed', inset: 0, zIndex: 1000, background: '#000a', display: 'grid', placeItems: 'center', padding: 18 }}>
-      <section role="dialog" aria-modal="true" aria-label="OpenChatCut documentation"
+      <section role="dialog" aria-modal="true" aria-label="Frameweave documentation"
         onKeyDown={e => { if (e.key === 'Escape') onClose(); }}
         style={{ width: 'min(1100px, 100%)', height: 'min(760px, 92vh)', display: 'flex', flexDirection: 'column',
           background: theme.panel, color: theme.text, border: `1px solid ${theme.border}`, borderRadius: 10, overflow: 'hidden' }}>

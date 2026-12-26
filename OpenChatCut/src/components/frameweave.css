@@ -1,0 +1,35 @@
+.fw-new {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  background: var(--cc-panel);
+  border: 1px solid var(--cc-border-light);
+}
+.fw-new::before {
+  content: "";
+  position: absolute;
+  inset: -20%;
+  z-index: -1;
+  background:
+    linear-gradient(64deg, transparent 68%, rgba(146,129,255,.14) 68% 74%, transparent 74%),
+    linear-gradient(118deg, transparent 24%, rgba(35,199,182,.15) 24% 30%, transparent 30% 75%, rgba(35,199,182,.15) 75% 81%, transparent 81%);
+}
+.fw-plus {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  background: var(--cc-accent);
+  color: var(--cc-on-accent);
+  border-radius: 4px;
+  font: 25px/1 system-ui;
+}
+.fw-new:hover, .fw-new:focus-visible, .fw-project:is(:hover,:focus-within) {
+  outline: 1px solid var(--cc-accent);
+  outline-offset: 1px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .fw-new::before, .fw-project { transition: transform 180ms ease-out; }
+  .fw-new:is(:hover,:focus-visible)::before { transform: translateX(4%) scale(1.08); }
+  .fw-project:hover { transform: translateY(-2px); }
+}

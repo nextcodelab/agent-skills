@@ -182,7 +182,8 @@ export async function nextEditorCall(
   }
   if (!call) return null;
   call.dispatched = true;
-  updateActivity(call.id, 'running');
+  const frame = call.arguments.atFrame ?? call.arguments.frame ?? call.arguments.startFrame;
+  updateActivity(call.id, 'running', Number.isSafeInteger(frame) ? 'Frame ' + frame : undefined);
   return { id: call.id, name: call.name, arguments: call.arguments };
 }
 
@@ -190,13 +191,16 @@ export function settleEditorCall(
   id: string,
   ok: boolean,
   value: unknown,
+  target?: unknown,
 ): boolean {
   const call = pending.get(id);
   if (!call) return false;
   pending.delete(id);
   clearTimeout(call.timer);
-  const note = call.name === 'agent_progress' && typeof call.arguments.message === 'string' ? call.arguments.message.slice(0, 100) : undefined;
-  updateActivity(id, ok ? 'completed' : 'failed', ok ? note : 'Command rejected or failed; see agent response');
+  const note = call.name === 'agent_progress' && typeof call.arguments.message === 'string'
+    ? call.arguments.message.slice(0, 100)
+    : typeof target === 'string' ? target.replace(/\s+/g, ' ').trim().slice(0, 100) : undefined;
+  updateActivity(id, ok ? 'completed' : 'failed', ok ? note : [note, 'Command rejected or failed; see agent response'].filter(Boolean).join(' · '));
   if (ok) call.resolve(value);
   else call.reject(new Error(typeof value === 'string' ? value : JSON.stringify(value)));
   return true;

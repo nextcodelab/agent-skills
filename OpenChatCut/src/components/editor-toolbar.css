@@ -1,0 +1,82 @@
+.fw-toolbar {
+  grid-column: 1 / -1;
+  grid-row: 1;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 0 6px;
+  min-width: 0;
+  color: var(--cc-text);
+  background: var(--cc-panel);
+  border-bottom: 1px solid var(--cc-border);
+}
+.fw-toolbar .fw-tool {
+  flex: 0 0 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  padding: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--cc-text-muted);
+  cursor: pointer;
+}
+.fw-toolbar .fw-tool:enabled:hover {
+  background: var(--cc-hover);
+  color: var(--cc-text-strong);
+}
+.fw-toolbar > button:disabled { opacity: .45; cursor: default; }
+.fw-toolbar .fw-divider {
+  flex: 0 0 1px;
+  height: 16px;
+  background: var(--cc-border);
+  margin: 0 4px;
+}
+.fw-project-title {
+  margin: 0 6px;
+  flex: 1;
+  min-width: 0;
+  font-size: 12px;
+}
+.fw-project-title :is(input,button) {
+  display: block;
+  max-width: 100%;
+  box-sizing: border-box;
+  height: 24px;
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  padding: 0 6px;
+  border-radius: 3px;
+  border: 1px solid transparent;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.fw-project-title button:enabled:hover { background: var(--cc-hover); cursor: text; }
+.fw-project-title input { width: 340px; background: var(--cc-inset); border-color: var(--cc-accent); }
+.fw-toolbar .fw-export {
+  margin-left: 5px;
+  background: var(--cc-accent);
+  color: var(--cc-on-accent);
+  border: 0;
+  height: 24px;
+  border-radius: 3px;
+  padding: 0 11px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.fw-toolbar .fw-export:enabled:hover { background: var(--cc-accent-deep); }
+.fw-toolbar :is(button,summary):focus-visible, .cc-preview-toolbar :is(button,select):focus-visible,
+.cc-main-tab:focus-visible, .cc-media-icon:focus-visible {
+  outline: 1px solid var(--cc-accent);
+  outline-offset: -1px;
+}
+@media (max-width: 580px) {
+  .fw-toolbar { gap: 0; padding: 0 2px; }
+  .fw-toolbar .fw-divider { margin: 0 1px; }
+  .fw-project-title { margin: 0 2px; }
+}

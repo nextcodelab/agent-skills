@@ -1,3 +1,4 @@
+import { agentPlan } from './server/agent-plan.ts';
 import { localReels } from './server/local-reels.ts';
 import { localTranscription } from './server/local-transcription.ts';
 import { localLibrary } from './server/local-library.ts';
@@ -80,7 +81,7 @@ export default defineConfig(({ mode }) => {
     // public/ = user runtime only (media/uploads). Product static files live in assets/
     // and are served/copied by productAssetsPlugin (URLs unchanged: /fonts, /thumbnails, …).
     publicDir: 'public',
-    plugins: [localReels(), localTranscription(), localLibrary(), codexInbox(), react(), productAssetsPlugin(), ...serverPlugins()],
+    plugins: [localReels(), localTranscription(), localLibrary(), codexInbox(), agentPlan(), react(), productAssetsPlugin(), ...serverPlugins()],
     server: {
       watch: { ignored: ['**/.portable-profile/**', '**/public/media/uploads/**'] },
       port: 5199,

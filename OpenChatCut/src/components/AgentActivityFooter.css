@@ -18,3 +18,9 @@
 .cc-agent-history-state{width:76px;flex:none;color:var(--cc-text-dim);text-transform:capitalize}
 .cc-agent-history li[data-phase=running] .cc-agent-history-state,.cc-agent-history li[data-phase=completed] .cc-agent-history-state{color:var(--cc-success)}
 .cc-agent-history li[data-phase=failed] .cc-agent-history-state,.cc-agent-history li[data-phase=timed-out] .cc-agent-history-state{color:var(--cc-danger)}
+.fw-spinner{flex:none;width:10px;height:10px;border:1.5px solid var(--cc-border-light);border-top-color:var(--cc-accent);border-right-color:var(--cc-accent);border-radius:50%;animation:fw-spin .8s linear infinite}
+@keyframes fw-spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.fw-spinner{animation:none}}
+.cc-agent-current small{font-variant-numeric:tabular-nums;color:var(--cc-text-muted)}
+.cc-agent-history-button:hover,.cc-agent-history header button:hover{background:var(--cc-hover)}
+.cc-agent-history{border-radius:4px}

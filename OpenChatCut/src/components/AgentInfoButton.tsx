@@ -4,7 +4,7 @@ import './agent-info.css';
 
 const skill = '../media-tools-skills/.agents/skills/openchatcut-live-edit/SKILL.md';
 const agentPrompt = [
-  'Work directly in the running OpenChatCut editor using its MCP connection.',
+  'Work directly in the running Frameweave editor (OpenChatCut) using its MCP connection.',
   'Read the project skill at '+skill+' and the currently selected editing guides with manage_skill current.',
   'Check openchatcut_status, read_project, read_timeline and live_preview status. Verify the active project and sequence.',
   'For visual edits use capture_preview_frame at the target timeline frame. Inspect the frame, edit the live timeline, and verify the result.',

@@ -45,7 +45,7 @@ function registerDesktopHandlers(): void {
       ? requestedPath
       : app.getPath('videos');
     const options: OpenDialogOptions = {
-      title: 'Choose an OpenChatCut output folder',
+      title: 'Choose a Frameweave output folder',
       defaultPath: requested,
       properties: ['openDirectory', 'createDirectory'],
     };
@@ -125,7 +125,8 @@ async function boot(): Promise<void> {
     height: 950,
     show: !SMOKE,
     backgroundColor: '#111111',
-    title: 'OpenChatCut',
+    title: 'Frameweave',
+    ...(process.platform === 'win32' ? {icon: join(DIST_DIR, 'frameweave.ico')} : {}),
     webPreferences: {
       preload: PRELOAD_PATH,
       contextIsolation: true,

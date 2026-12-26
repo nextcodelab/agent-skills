@@ -1,4 +1,5 @@
-import { startChatActivity, endChatActivity } from './activity-store';
+import { runCliAgent, type CliOptions } from './cliAgent';
+import { updateChatActivity, startChatActivity, endChatActivity } from './activity-store';
 import { resultFailed } from './activity-types';
 import {showEdits} from './editMotion';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -82,7 +83,7 @@ export function useAgent(ctx: AgentContext, projectId: string) {
       hydratedRef.current = true;
       setHydrated(true);
     })();
-    return () => { alive = false; };
+    return () => { alive = false; abortRef.current?.abort(); };
   }, [projectId]);
 
   // persist on turn / proposal boundaries — never mid-stream (running) so IDB
@@ -95,7 +96,7 @@ export function useAgent(ctx: AgentContext, projectId: string) {
   }, [messages, running, proposal, projectId]);
 
   const send = useCallback(
-    async (text: string, opts?: { askOnly?: boolean; references?: AgentReference[] }) => {
+    async (text: string, opts?: { cli?: CliOptions; askOnly?: boolean; references?: AgentReference[] }) => {
       const trimmed = text.trim();
       if (!trimmed || running || proposalRef.current) return; // resolve a pending proposal first
       setMessages((m) => [...m, { role: 'user', text: trimmed }]);
@@ -129,8 +130,18 @@ export function useAgent(ctx: AgentContext, projectId: string) {
       let assistantText = '';
       const ac = new AbortController();
       abortRef.current = ac;
+      const cli = opts?.cli;
+      const frame = cli?.pin?.frame ?? cli?.position.frame;
+      const agent = cli?.provider==='claude' ? 'Claude Code' : 'Codex';
+      const task = cli && startChatActivity(projectId, agent + (frame!=null ? ' · Frame '+frame : ''));
+      let failure = '';
+      const progress = (note:string) => { if(task) updateChatActivity(projectId,task,note); };
       try {
-        llmRef.current = await runAgent(llmRef.current, draftCtx, (ev) => {
+        const runner: typeof runAgent = opts?.cli
+          ? (history, context, emit) => runCliAgent(history, context, emit, {...opts.cli!,progress}, !!opts.askOnly, ac.signal)
+          : runAgent;
+        const next = await runner(llmRef.current, draftCtx, (ev) => {
+          if (ac.signal.aborted) return;
           if (ev.type === 'text-start') {
             setMessages((m) => {
               const last = m[m.length - 1];
@@ -203,14 +214,24 @@ export function useAgent(ctx: AgentContext, projectId: string) {
             });
           },
         });
-        if (!ac.signal.aborted && ops.length) {
+        if (ac.signal.aborted) return;
+        llmRef.current = next;
+        if (ops.length) {
           if (draftInvalidated) setMessages((m) => [...m, { role: 'error', text: '生成期间工程发生了其他修改；素材已保存到媒体池，请重新发送落轨请求。' }]);
           else {
             setProposalStale(false);
-            setProposal(buildProposal(ops, assistantText, proposalBaseDoc, draft.getState()));
+            setProposal({...buildProposal(ops, assistantText, proposalBaseDoc, draft.getState()),
+              agentLabel:cli ? agent + (frame!=null ? ' · Frame '+frame : '') : undefined});
           }
         }
+      } catch (error) {
+        failure = error instanceof Error ? error.message : 'Agent failed';
+        if (!ac.signal.aborted) setMessages(m=>[...m,{role:'error',text:
+          (error instanceof Error ? error.message : 'Agent failed.') + (opts?.cli ? ' Draft discarded.' : '')}]);
       } finally {
+        opts?.cli?.preview(null);
+        if (task) endChatActivity(projectId,task,ac.signal.aborted?'cancelled':failure?'failed':'completed',
+          ac.signal.aborted?'Stopped':failure || (ops.length ? 'Ready for review' : 'No changes'));
         for (const activityId of activities.values()) endChatActivity(projectId, activityId, ac.signal.aborted ? 'cancelled' : 'failed', 'Tool did not return a result');
         abortRef.current = null;
         setLiveTool(null);
@@ -259,13 +280,15 @@ export function useAgent(ctx: AgentContext, projectId: string) {
     const result = replayActions(currentDoc, chosen.flatMap((o) => o.actions));
     const before=ctxRef.current.getState();
     ctxRef.current.commands.applyDoc(result);
+    if (p.agentLabel) endChatActivity(projectId,startChatActivity(projectId,p.agentLabel),'completed',
+      'Applied '+chosen.length+' of '+p.options[0].operations.length+' · Undo available');
     requestAnimationFrame(()=>requestAnimationFrame(()=>{
       if(ctxRef.current.getDoc().activeTimelineId===currentDoc.activeTimelineId)showEdits(before,ctxRef.current.getState());
     }));
     llmRef.current.push({ role: 'user', content: `（已应用提案：${chosen.length}/${p.options[0].operations.length} 项操作。）` });
     setProposalStale(false);
     setProposal(null);
-  }, []);
+  }, [projectId]);
 
   const applyProposal = useCallback((selected: Set<number>) => {
     const p = proposalRef.current;
@@ -293,6 +316,8 @@ export function useAgent(ctx: AgentContext, projectId: string) {
   const rejectProposal = useCallback(() => {
     if (!proposalRef.current) return;
     setProposalStale(false);
+    const agentLabel = proposalRef.current.agentLabel;
+    if (agentLabel) endChatActivity(projectId,startChatActivity(projectId,agentLabel),'cancelled','Draft dismissed');
     // skill_guard Deny follow-up: agent must not auto-retry generation.
     llmRef.current.push({
       role: 'user',
@@ -302,7 +327,7 @@ export function useAgent(ctx: AgentContext, projectId: string) {
       ].join('\n'),
     });
     setProposal(null);
-  }, []);
+  }, [projectId]);
 
   // 清空对话: drop the rendered rows + the LLM history +
   // the persisted copy + any pending proposal, so a fresh conversation starts

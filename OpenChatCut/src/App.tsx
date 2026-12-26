@@ -1,3 +1,4 @@
+import { BrandMark, OpenChatCutWordmark } from './components/icons';
 import {OutputFolderFooter} from './components/OutputFolderFooter';
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import { theme } from './theme';
@@ -39,7 +40,7 @@ const go = (hash: string) => { window.location.hash = hash; };
 function Splash({ text }: { text: string }) {
   return (
     <div style={{ height: '100vh', display: 'grid', placeItems: 'center', background: theme.bg, color: theme.textDim, fontFamily: 'system-ui, sans-serif', fontSize: 13 }}>
-      {text}
+      <div role="status" style={{display: 'grid', justifyItems: 'center', gap: 12}}><BrandMark size={48} />{text}</div>
     </div>
   );
 }
@@ -104,8 +105,9 @@ export default function App() {
   if (workspaceNeeded) {
     return <main style={{height: '100vh', display: 'flex', flexDirection: 'column', background: theme.bg, color: theme.text, fontFamily: 'system-ui'}}>
       <div style={{flex: 1, display: 'grid', placeContent: 'center', padding: 24, maxWidth: 680, margin: '0 auto'}}>
+        <div style={{display: 'flex', gap: 10, alignItems: 'center'}}><BrandMark size={32} /><OpenChatCutWordmark /></div>
         <h1>Choose a workspace folder</h1>
-        <p>OpenChatCut keeps editable projects, reusable assets, and finished exports in separate folders under the location you choose.</p>
+        <p>Frameweave keeps editable projects, reusable assets, and finished exports in separate folders under the location you choose.</p>
         <p>Choose a folder and save it to get started.</p>
       </div>
       <OutputFolderFooter setup/>

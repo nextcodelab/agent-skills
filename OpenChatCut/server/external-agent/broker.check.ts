@@ -60,3 +60,16 @@ assert.equal(projectActivity(projectId).find(e=>e.id===control)?.phase,'complete
 assert.equal(projectActivity('different-project').find(e=>e.command==='fresh_edit'),undefined);
 assert.equal(projectActivity(projectId).find(e=>e.command==='fresh_edit')?.startedAt!==undefined,true);
 console.log('activity lifecycle and project isolation checks passed');
+
+const split = invokeEditorTool(projectId, 'split_item', { itemId: 'clip_id', atFrame: 0 });
+const splitCall = await nextEditorCall(projectId, editorId, new AbortController().signal);
+assert.equal(projectActivity(projectId).find(e=>e.id===splitCall?.id)?.note, 'Frame 0');
+settleEditorCall(splitCall!.id, true, { ok: true }, 'Frame 0 · Opening shot');
+assert.deepEqual(await split, { ok: true });
+assert.equal(projectActivity(projectId).find(e=>e.id===splitCall?.id)?.note, 'Frame 0 · Opening shot');
+const progress = invokeEditorTool(projectId, 'agent_progress', { message: 'Checking timing' });
+const progressCall = await nextEditorCall(projectId, editorId, new AbortController().signal);
+settleEditorCall(progressCall!.id, true, {}, 'Frame 0 · Timeline');
+await progress;
+assert.equal(projectActivity(projectId).find(e=>e.id===progressCall?.id)?.note, 'Checking timing');
+console.log('external command frame, target and custom progress checks passed');

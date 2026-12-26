@@ -2,6 +2,7 @@ import {AgentInfoButton} from './AgentInfoButton';
 import {OutputFolderFooter} from './OutputFolderFooter';
 import {createPortal} from 'react-dom';
 import './animation-picker.css';
+import './frameweave.css';
 import { CapCutImport } from './CapCutImport';
 import { animationBrief, animationStyles, type AnimationStyle } from '../editor/animationStarters';
 import { useEffect, useRef, useState } from 'react';
@@ -173,9 +174,9 @@ export function Dashboard({ projects, onOpen, onNew, onStartAnimation, onRename,
     // 全局 html/body/#root 都是 overflow:hidden(编辑器需要),仪表盘自己开滚动:
     // header 固定,main 是唯一的纵向滚动容器,工程多时最后一行也能滚出来。
     <div style={{ height: '100vh', display: 'flex', flexDirection: 'column', background: theme.bg, color: theme.text, fontFamily: 'system-ui, -apple-system, sans-serif' }}>
-      <header style={{ height: 48, flex: '0 0 auto', display: 'flex', alignItems: 'center', gap: 10, padding: '0 24px', borderBottom: `0.5px solid ${theme.border}`, background: theme.panel }}>
-        <BrandMark size={20} />
-        <OpenChatCutWordmark />
+      <header style={{ height: 38, flex: '0 0 auto', display: 'flex', alignItems: 'center', gap: 7, padding: '0 12px', borderBottom: `0.5px solid ${theme.border}`, background: theme.panel }}>
+        <BrandMark size={24} />
+        <OpenChatCutWordmark width={111} />
         <span style={{ color: theme.textDim, fontSize: 13 }}>{t('· 我的工程')}</span>
         <span style={{ marginLeft: 'auto', display: 'inline-flex', alignItems: 'center', gap: 2 }}>
           <button onClick={() => setShortcutsOpen(true)} title={t('编辑快捷键')} className="cc-header-btn" style={settingsBtn}>
@@ -191,11 +192,11 @@ export function Dashboard({ projects, onOpen, onNew, onStartAnimation, onRename,
       </header>
 
       <main style={{ flex: 1, minHeight: 0, overflowY: 'auto' }}>
-       <div style={{ maxWidth: 1120, margin: '0 auto', padding: '28px 24px 80px' }}>
-        <div style={{ display: 'flex', alignItems: 'baseline', gap: 12, marginBottom: 18 }}>
+       <div style={{ maxWidth: 1120, margin: '0 auto', padding: '20px 16px 56px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 12, marginBottom: 18 }}>
           <h1 style={{ margin: 0, fontSize: 20, fontWeight: 700, letterSpacing: '-0.02em' }}>{t('工程')}</h1>
           {note && <span style={{ color: theme.textDim, fontSize: 12, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{note}</span>}
-          <span style={{ marginLeft: 'auto', display: 'inline-flex', alignItems: 'center', gap: 10 }}>
+          <span style={{ marginLeft: 'auto', display: 'inline-flex', flexWrap: 'wrap', alignItems: 'center', gap: 10 }}>
             <button onClick={() => setCleanupOpen(true)} style={importBtn} title={t('清理所有工程都不引用的上传素材(测试/已删工程残留)')}>
               <Icon name="trash" size={13} /> {t('清理素材')}
             </button>
@@ -209,13 +210,13 @@ export function Dashboard({ projects, onOpen, onNew, onStartAnimation, onRename,
         </div>
 
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(232px, 1fr))', alignItems: 'start', gap: 16 }}>
-          <button onClick={onNew} style={newCard} title={t('新建工程')}>
-            <span style={{ fontSize: 30, color: theme.textDim, lineHeight: 1 }}>＋</span>
-            <span style={{ fontSize: 13, color: theme.textDim }}>{t('新建工程')}</span>
+          <button className="fw-new" onClick={onNew} style={newCard} title={t('新建工程')}>
+            <span aria-hidden className="fw-plus">+</span>
+            <span style={{ fontSize: 13, fontWeight: 600, color: theme.text }}>{t('新建工程')}</span>
           </button>
 
           {projects.map((m) => (
-            <div key={m.id} style={card}>
+            <div key={m.id} className="fw-project" style={card}>
               <button onClick={() => onOpen(m.id)} style={thumb} title={t('打开 {name}', { name: m.name })}>
                 {thumbs[m.id] ? (
                   <img src={thumbs[m.id]} alt="" draggable={false} loading="lazy" decoding="async"
@@ -336,7 +337,7 @@ export function Dashboard({ projects, onOpen, onNew, onStartAnimation, onRename,
 
 const newCard: React.CSSProperties = {
   width: '100%', aspectRatio: '16 / 9', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 8,
-    border: `0.5px dashed ${theme.border}`, borderRadius: 4, background: 'transparent', cursor: 'pointer',
+    borderRadius: 4, cursor: 'pointer',
 };
   const card: React.CSSProperties = { border: `0.5px solid ${theme.border}`, borderRadius: 4, background: theme.panel, overflow: 'hidden' };
 const thumb: React.CSSProperties = {
@@ -345,8 +346,8 @@ const thumb: React.CSSProperties = {
 };
 const nameInput: React.CSSProperties = { font: 'inherit', fontSize: 13, fontWeight: 550, background: theme.panelAlt, color: theme.text, border: `0.5px solid ${theme.accent}`, borderRadius: 5, padding: '2px 6px', width: '100%' };
 const miniBtn: React.CSSProperties = { background: 'none', border: 'none', color: theme.textDim, cursor: 'pointer', fontSize: 12, padding: '2px 4px', borderRadius: 4, display: 'inline-flex', alignItems: 'center', justifyContent: 'center' };
-const settingsBtn: React.CSSProperties = { background: 'none', border: 'none', color: theme.textDim, cursor: 'pointer', padding: 6, borderRadius: 6, display: 'inline-flex', alignItems: 'center', justifyContent: 'center' };
+const settingsBtn: React.CSSProperties = { background: 'none', border: 'none', color: theme.textDim, cursor: 'pointer', padding: 6, borderRadius: 4, display: 'inline-flex', alignItems: 'center', justifyContent: 'center' };
 const importBtn: React.CSSProperties = {
   display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 12, color: theme.text,
-  background: 'none', border: `0.5px solid ${theme.border}`, borderRadius: 6, padding: '4px 10px', cursor: 'pointer',
+  background: 'none', border: `0.5px solid ${theme.border}`, borderRadius: 3, height: 24, padding: '0 8px', cursor: 'pointer',
 };

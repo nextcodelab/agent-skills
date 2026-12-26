@@ -30,6 +30,7 @@ export interface ProposalOption {
 }
 
 export interface Proposal {
+  agentLabel?: string;
   title: string;
   summary: string;
   totalImpact: string;

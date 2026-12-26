@@ -34,7 +34,7 @@ ipcMain.handle('openchatcut:select-directory', async (event, requestedPath) => {
   const defaultPath = typeof requestedPath === 'string' && path.isAbsolute(requestedPath)
     ? requestedPath : app.getPath('videos');
   const chosen = await dialog.showOpenDialog(parent, {
-    title: 'Choose an OpenChatCut output folder', defaultPath,
+    title: 'Choose a Frameweave output folder', defaultPath,
     properties: ['openDirectory', 'createDirectory'],
   });
   return chosen.canceled ? null : chosen.filePaths[0] ?? null;
@@ -71,22 +71,22 @@ async function launch(){
     const u=new URL(details.url);
     cb({cancel:!(u.origin===origin || u.origin==='ws://127.0.0.1:5199' || ['blob:','data:','about:'].includes(u.protocol))});
   });
-  win=new BrowserWindow({icon:path.join(root,'public','openchatcut.ico'),title:'OpenChatCut',show:false,backgroundColor:'#181818',autoHideMenuBar:true,webPreferences:{preload:path.join(root,'desktop-dist','preload.cjs'),backgroundThrottling:false,sandbox:true,contextIsolation:true,nodeIntegration:false}});
+  win=new BrowserWindow({icon:path.join(root,'public','frameweave.ico'),title:'Frameweave',show:false,backgroundColor:'#181818',autoHideMenuBar:true,webPreferences:{preload:path.join(root,'desktop-dist','preload.cjs'),backgroundThrottling:false,sandbox:true,contextIsolation:true,nodeIntegration:false}});
   win.webContents.setWindowOpenHandler(()=>({action:'deny'}));
   win.webContents.on('will-navigate',(e,url)=>{if(new URL(url).origin!==origin)e.preventDefault()});
   if(process.platform==='win32'){
     const {shell}=require('electron');
     const appId='OpenChatCut.Local';
-    const icon=path.join(root,'public','openchatcut.ico');
+    const icon=path.join(root,'public','frameweave.ico');
     const args='"'+path.join(root,'local-desktop.cjs')+'"';
-    win.setAppDetails({appId,appIconPath:icon,appIconIndex:0,relaunchCommand:'"'+process.execPath+'" '+args,relaunchDisplayName:'OpenChatCut'});
+    win.setAppDetails({appId,appIconPath:icon,appIconIndex:0,relaunchCommand:'"'+process.execPath+'" '+args,relaunchDisplayName:'Frameweave'});
     win.setIcon(icon);
     if(process.argv.includes('--refresh-shortcuts')){
       for(const link of [path.join(app.getPath('desktop'),'OpenChatCut.lnk'),path.join(app.getPath('appData'),'Microsoft/Internet Explorer/Quick Launch/User Pinned/TaskBar/Electron.lnk')]){
         if(!fs.existsSync(link))continue;
         const old=shell.readShortcutLink(link);
         if(old.target.toLowerCase()!==process.execPath.toLowerCase())continue;
-        shell.writeShortcutLink(link,'update',{target:process.execPath,cwd:root,args,icon,iconIndex:0,appUserModelId:appId,description:'OpenChatCut'});
+        shell.writeShortcutLink(link,'update',{target:process.execPath,cwd:root,args,icon,iconIndex:0,appUserModelId:appId,description:'Frameweave'});
       }
     }
   }
@@ -100,5 +100,5 @@ else {
   app.on('second-instance',()=>{win?.restore();win?.focus()});
   app.on('window-all-closed',()=>app.quit());
   app.on('before-quit',()=>child?.kill());
-  app.whenReady().then(launch).catch(err=>{dialog.showErrorBox('OpenChatCut',err.message);app.quit()});
+  app.whenReady().then(launch).catch(err=>{dialog.showErrorBox('Frameweave',err.message);app.quit()});
 }

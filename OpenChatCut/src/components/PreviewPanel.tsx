@@ -93,17 +93,13 @@ export const PreviewPanel = memo(function PreviewPanel({ sourceAsset, onCloseSou
             {t('选择模式：在画面上拖框选区作为引用')}
           </span>
         )}
-        {onAddText && <button type="button" onClick={onAddText} title="Add editable text clip at the playhead" style={{marginLeft:12,fontSize:11,border:`1px solid ${theme.border}`,background:theme.panelAlt,color:theme.text,borderRadius:5,padding:'3px 9px',cursor:'pointer'}}>+ Text</button>}
-        {onAddSticker && <select aria-label={t('Add sticker')} value="" onChange={e=>{if(Object.hasOwn(STICKERS,e.target.value))onAddSticker(e.target.value as StickerName);}} style={{marginLeft:5,maxWidth:110,background:theme.panelAlt,color:theme.text,border:`1px solid ${theme.border}`,borderRadius:5,fontSize:11}}><option value="">{t('+ Sticker')}</option>{Object.entries(STICKERS).map(([name,symbol])=><option key={name} value={name}>{symbol} {t(name)}</option>)}</select>}
+        {onAddText && <button type="button" onClick={onAddText} title="Add editable text clip at the playhead">+ Text</button>}
+        {onAddSticker && <select aria-label={t('Add sticker')} value="" onChange={e=>{if(Object.hasOwn(STICKERS,e.target.value))onAddSticker(e.target.value as StickerName);}}><option value="">{t('+ Sticker')}</option>{Object.entries(STICKERS).map(([name,symbol])=><option key={name} value={name}>{symbol} {t(name)}</option>)}</select>}
         {onToggleInspector&&<button type="button" className="cc-preview-properties-toggle" aria-expanded={!!inspectorOpen} onClick={onToggleInspector}>{t('Properties')}</button>}
         {state.items.length > 0 && (
           <button type="button" onClick={() => setShowSafe((v) => !v)}
             title={t('切换标题/动作安全区参考框（竖屏成片构图辅助）')}
-            style={{
-              marginLeft: 'auto', fontSize: 11, lineHeight: 1, padding: '3px 8px', borderRadius: 5, cursor: 'pointer',
-              border: `0.5px solid ${theme.border}`, background: showSafe ? theme.panelAlt : 'transparent',
-              color: showSafe ? theme.text : theme.textDim,
-            }}>
+            aria-pressed={showSafe} style={{marginLeft: 'auto'}} >
             {t('安全框')}
           </button>
         )}

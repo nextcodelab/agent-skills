@@ -16,6 +16,7 @@ import { exportClipMov, bakeClipToVideo } from '../../media/clipExport';
 import { CaptionStyleMenu } from '../../captions/CaptionStyleMenu';
 import { captionsForTrack } from '../../captions/captionTrack';
 import { TrackHead } from './TrackHead';
+import { TimelineMotion } from './TimelineMotion';
 import { TrackLane } from './TrackLane';
 import { TimelineToolbar } from './TimelineToolbar';
 import { TimelineRuler } from './TimelineRuler';
@@ -360,6 +361,8 @@ export function Timeline({ doc, creativeMode, workspace, projectName, onEditHere
               </div>
             );
           })}
+
+          <TimelineMotion state={state} timeline={JSON.stringify([projectId, doc.activeTimelineId])} px={px} drag={drag} tracks={trackIds} rowHeight={rowHeightOf} />
 
           {/* snap guide — appears while a drag edge is locked onto a target */}
           {drag && drag.snapAt !== null && (

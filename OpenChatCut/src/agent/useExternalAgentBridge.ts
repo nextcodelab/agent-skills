@@ -99,6 +99,7 @@ import { useEffect, useRef } from 'react';
 import type { AgentContext } from './context';
 import { executeTool, TOOL_SCHEMAS } from './tools';
 import { mergeMcpActivity } from './activity-store';
+import { externalActivityFeed, externalTarget } from './externalActivity';
 import { resultFailed, type AgentActivity } from './activity-types';
 import { saveProject } from '../persist/projectStore';
 
@@ -115,11 +116,11 @@ const nextPaint = () => new Promise<void>((resolve) => {
 });
 const retryDelay = () => new Promise<void>((resolve) => setTimeout(resolve, 1_000));
 
-async function globalSendResult(id: string, ok: boolean, value: unknown): Promise<void> {
+async function globalSendResult(id: string, ok: boolean, value: unknown, note?: string): Promise<void> {
   const response = await fetch('/api/external-agent/result', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ id, ok, value }),
+    body: JSON.stringify({ id, ok, value, note }),
   });
   if (!response.ok && response.status !== 404) throw Error('Unable to deliver command result');
 }
@@ -258,6 +259,24 @@ export function useExternalAgentBridge(ctx: AgentContext, projectId: string, pla
     const controller = new AbortController();
     const editorId = crypto.randomUUID();
     document.documentElement.dataset.editorId=editorId;
+    const feed = externalActivityFeed(projectId, rows => {
+      if (!controller.signal.aborted) mergeMcpActivity(projectId, rows);
+    });
+    const dispatch = async (call: ExternalCall, localResult?: typeof globalSendResult) => {
+      const ctx = ctxRef.current;
+      const note = externalTarget(call.name, call.arguments ?? {}, ctx.getState(), player.current?.getCurrentFrame() ?? 0);
+      const finish = feed.start(call.id, call.name, note, !!localResult);
+      let completed = false;
+      try {
+        await executeExternalCall(call, ctx, projectId, player, async (id, ok, value) => {
+          await (localResult ?? globalSendResult)(id, ok, value, note);
+          completed = true;
+          finish(ok);
+        });
+      } finally {
+        if (!completed) finish(false);
+      }
+    };
     const run = async () => {
       while (!controller.signal.aborted) {
         try {
@@ -277,7 +296,7 @@ export function useExternalAgentBridge(ctx: AgentContext, projectId: string, pla
             if (!response.ok) throw new Error(`poll failed: HTTP ${response.status}`);
             const call=await response.json() as ExternalCall;
             if(controller.signal.aborted) return;
-            await executeExternalCall(call,ctxRef.current, projectId, player);
+            await dispatch(call);
           }
         } catch {
           if (!controller.signal.aborted) await retryDelay();
@@ -290,7 +309,7 @@ export function useExternalAgentBridge(ctx: AgentContext, projectId: string, pla
           const r = await fetch('/api/external-agent/activity?projectId='+encodeURIComponent(projectId)+'&editorId='+encodeURIComponent(editorId), { signal: controller.signal });
           if (r.ok) {
             const data = await r.json() as { entries: AgentActivity[] };
-            if (!controller.signal.aborted) mergeMcpActivity(projectId, data.entries);
+            if (!controller.signal.aborted) feed.receive(data.entries);
           }
         } catch { /* retry on next interval */ }
         await new Promise<void>(resolve => setTimeout(resolve, 600));
@@ -302,9 +321,13 @@ export function useExternalAgentBridge(ctx: AgentContext, projectId: string, pla
       while(!controller.signal.aborted){
         try {
           const call=await desktop.localPoll!(projectId);
+          if (call && controller.signal.aborted) {
+            await desktop.localResult!(projectId, call.id, false, 'Editor switched before this command started');
+            return;
+          }
           if(call){
             // Restart and preview captures require their normal desktop lifecycle.
-            await executeExternalCall(call,ctxRef.current,projectId,player,
+            await dispatch(call,
               (_id,ok,value)=>desktop.localResult!(projectId,call.id,ok,value));
           }
         } catch { /* retry polling */ }
@@ -315,7 +338,7 @@ export function useExternalAgentBridge(ctx: AgentContext, projectId: string, pla
     void run();
     void monitor();
     return () => { delete document.documentElement.dataset.editorId; controller.abort(); };
-  }, [projectId]);
+  }, [projectId, player]);
 }
 
 

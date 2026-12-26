@@ -51,3 +51,6 @@ export function startChatActivity(project: string, command: string): string {
 export function endChatActivity(project: string, id: string, phase: Exclude<ActivityPhase,'queued'|'running'>, note?: string) {
   set(project, get(project).map(row => row.id === id && isActiveActivity(row) ? { ...row, phase, finishedAt: Date.now(), note } : row));
 }
+export function updateChatActivity(project:string, id:string, note:string) {
+  set(project, get(project).map(row => row.id === id && isActiveActivity(row) ? {...row,note} : row));
+}

@@ -28,7 +28,7 @@ const hasMacSigningCertificate = Boolean(process.env.CSC_LINK || process.env.CSC
 
 export default {
   appId: 'dev.openchatcut.app',
-  productName: 'OpenChatCut',
+  productName: 'Frameweave',
   artifactName: '${productName}-${version}-${arch}.${ext}',
   directories: { output: 'release' },
   files: [
@@ -52,7 +52,7 @@ export default {
   mac: {
     target: ['dmg'],
     category: 'public.app-category.video',
-    icon: 'assets/branding/openchatcut-icon.icns',
+    icon: 'assets/branding/frameweave.icns',
     entitlements: 'desktop/entitlements.mac.plist',
     entitlementsInherit: 'desktop/entitlements.mac.plist',
     // Hardened runtime is required for Developer ID distribution. Ad-hoc local
@@ -65,7 +65,7 @@ export default {
   },
   win: {
     target: ['nsis'],
-    icon: 'public/openchatcut-icon.png',
+    icon: 'public/frameweave.ico',
   },
   nsis: {
     oneClick: false,

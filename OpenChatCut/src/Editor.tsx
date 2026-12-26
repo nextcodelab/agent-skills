@@ -57,7 +57,7 @@ interface EditorProps {
   onRename: (name: string) => void;
 }
 
-const HEADER_H = 41;
+const HEADER_H = 34;
 const CHAT_MIN_W = 320;
 const ASSETS_MIN_W = 176;
 const CANVAS_MIN_W = 280;

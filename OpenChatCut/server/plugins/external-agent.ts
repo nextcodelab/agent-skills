@@ -106,7 +106,7 @@ async function handleBridge(req: IncomingMessage, res: ServerResponse): Promise<
   if (req.method === 'POST' && url.pathname === '/result') {
     const body = await readJson(req);
     if (typeof body.id !== 'string' || typeof body.ok !== 'boolean') throw new Error('invalid tool result');
-    sendJson(res, settleEditorCall(body.id, body.ok, body.value) ? 200 : 404, { ok: true });
+    sendJson(res, settleEditorCall(body.id, body.ok, body.value, body.note) ? 200 : 404, { ok: true });
     return;
   }
   if (!authorized(req)) {
